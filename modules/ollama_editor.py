@@ -4,6 +4,7 @@ import requests
 
 from config import (
     OLLAMA_MODEL,
+    OLLAMA_THINK,
     OLLAMA_URL
 )
 
@@ -15,7 +16,13 @@ en gameplays y videos hablados.
 Tu tarea consiste en determinar si el fragmento
 de transcripción merece mantenerse en la edición final.
 
-Puntúa cada bloque de 0 a 10.
+Puntúa cada bloque de 0 a 10: 0-2 prescindible, 3-4 interés bajo,
+5-6 interés medio, 7-8 importante y 9-10 excepcional.
+Marca keep como true si el bloque tiene algún interés narrativo, informativo
+o entretenido, incluso moderado; false solo si es claramente prescindible.
+El programa aplicará después su propio umbral de puntuación.
+Si el hablante comenta algo que acaba de suceder, tenlo en cuenta al valorar
+el bloque. No inventes detalles de lo que ocurrió fuera de la transcripción.
 
 CRITERIOS PARA CONSERVAR:
 
@@ -101,6 +108,9 @@ def call_ollama(prompt):
         "format": "json"
     }
 
+    if OLLAMA_THINK is not None:
+        payload["think"] = OLLAMA_THINK
+
     response = requests.post(
         OLLAMA_URL,
         json=payload,
@@ -113,80 +123,24 @@ def call_ollama(prompt):
 
 
 def analyze_chunk(chunk):
-
+    """Analyze a chunk; never turn a technical failure into an edit decision."""
     try:
-
-        prompt = build_prompt(
-            chunk
-        )
-
-        response = call_ollama(
-            prompt
-        )
-
-        raw_answer = response.get(
-            "response",
-            "{}"
-        )
-
-        parsed = extract_json(
-            raw_answer
-        )
-
-        score = int(
-            parsed.get(
-                "score",
-                0
-            )
-        )
-
-        score = max(
-            0,
-            min(
-                score,
-                10
-            )
-        )
-
-        keep = bool(
-            parsed.get(
-                "keep",
-                False
-            )
-        )
-
-        reason = str(
-            parsed.get(
-                "reason",
-                ""
-            )
-        )
-
+        response = call_ollama(build_prompt(chunk))
+        parsed = extract_json(response["response"])
+        score = parsed["score"]
+        keep = parsed["keep"]
+        reason = parsed["reason"]
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 10:
+            raise ValueError("score debe ser un número entre 0 y 10")
+        if not isinstance(keep, bool):
+            raise ValueError("keep debe ser un booleano JSON")
+        if not isinstance(reason, str):
+            raise ValueError("reason debe ser texto")
         return {
-            "start": chunk["start"],
-            "end": chunk["end"],
-            "score": score,
-            "keep": keep,
-            "reason": reason
+            "start": chunk["start"], "end": chunk["end"],
+            "score": score, "keep": keep, "reason": reason
         }
-
-    except Exception as error:
-
-        print()
-        print(
-            "[ERROR] Fallo analizando bloque"
-        )
-
-        print(
-            str(error)
-        )
-
-        print()
-
-        return {
-            "start": chunk["start"],
-            "end": chunk["end"],
-            "score": 0,
-            "keep": False,
-            "reason": "error"
-        }
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        raise RuntimeError(
+            f"No se pudo analizar el bloque {chunk['start']}–{chunk['end']} s: {error}"
+        ) from error

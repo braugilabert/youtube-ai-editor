@@ -1,12 +1,13 @@
 import json
 import os
 
-from faster_whisper import WhisperModel
+from modules.checkpoint import digest, read_json, write_json
 
 from config import (
     VIDEO_FILE,
     TRANSCRIPT_FILE,
-    WHISPER_MODEL
+    WHISPER_MODEL,
+    WHISPER_DEVICE
 )
 
 
@@ -19,7 +20,15 @@ def validate_video():
         )
 
 
-def transcribe_video():
+def video_identity():
+    stat = os.stat(VIDEO_FILE)
+    return {"path": os.path.realpath(VIDEO_FILE), "size": stat.st_size,
+            "mtime_ns": stat.st_mtime_ns, "model": WHISPER_MODEL,
+            "transcription_options": {"beam_size": 5, "vad_filter": True},
+            "version": 1}
+
+
+def transcribe_video(restart=False):
 
     validate_video()
 
@@ -29,10 +38,22 @@ def transcribe_video():
     print("=" * 50)
     print()
 
+    metadata_path = TRANSCRIPT_FILE + ".meta.json"
+    identity = video_identity()
+    transcript = read_json(TRANSCRIPT_FILE)
+    metadata = read_json(metadata_path)
+    if not restart and isinstance(transcript, list) and metadata == {
+        "identity": identity, "transcript_hash": digest(transcript)
+    }:
+        print("[INFO] Reutilizando transcripción del mismo vídeo y modelo.")
+        return transcript
+
+    from faster_whisper import WhisperModel
     print("[INFO] Cargando Whisper...")
 
     model = WhisperModel(
         WHISPER_MODEL,
+        device=WHISPER_DEVICE,
         compute_type="auto"
     )
 
@@ -74,25 +95,8 @@ def transcribe_video():
                 f"[INFO] {count} segmentos procesados..."
             )
 
-    os.makedirs(
-        os.path.dirname(
-            TRANSCRIPT_FILE
-        ),
-        exist_ok=True
-    )
-
-    with open(
-        TRANSCRIPT_FILE,
-        "w",
-        encoding="utf-8"
-    ) as file:
-
-        json.dump(
-            transcript,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
+    write_json(TRANSCRIPT_FILE, transcript)
+    write_json(metadata_path, {"identity": identity, "transcript_hash": digest(transcript)})
 
     print()
     print(

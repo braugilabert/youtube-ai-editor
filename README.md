@@ -1,659 +1,124 @@
 # 🎬 YouTube AI Editor
 
-Editor autónomo de vídeo para YouTube basado en IA local.
+Una herramienta local para convertir grabaciones largas en un primer montaje más corto para YouTube. La idea es quitar parte de lo que sobra —pausas largas, esperas, conversaciones rutinarias o fragmentos poco interesantes— y conservar lo que aporta a la historia.
 
-Este proyecto transforma automáticamente vídeos largos (gameplays, podcasts, directos o grabaciones) en una versión mucho más corta y apta para YouTube utilizando únicamente herramientas gratuitas ejecutadas en local.
+**Es un primer corte automático, no un sustituto de la revisión humana.** La IA solo lee la transcripción: puede perder una escena importante sin voz, conservar una pausa dentro de un bloque o descartar algo que tenía sentido en el contexto. Revisa siempre el resultado antes de publicarlo y conserva el vídeo original.
 
-No utiliza APIs de pago.
+## Cómo funciona
 
-No envía información a servicios externos.
+1. **Faster Whisper** transcribe la voz del vídeo.
+2. La transcripción se divide en bloques de aproximadamente dos minutos; las pausas largas entre frases también separan bloques.
+3. Un modelo local mediante **Ollama** puntúa cada bloque y decide si merece conservarse.
+4. Se seleccionan los bloques aprobados que superan la puntuación mínima, se añade margen antes y después y se unen los intervalos solapados o separados por hasta cinco segundos.
+5. **FFmpeg** recorta y une esos intervalos en un vídeo final.
 
-Todo se ejecuta en tu propio ordenador.
+El análisis de IA se hace localmente, sin API de pago. La primera descarga de modelos y dependencias sí necesita conexión a internet. El modelo no ve las imágenes ni escucha el audio directamente.
 
----
+## Requisitos e instalación
 
-# 🚀 Objetivo
+- Python 3.10 o superior.
+- FFmpeg disponible en la línea de comandos.
+- [Ollama](https://ollama.com/) instalado y en ejecución.
+- Espacio suficiente para el vídeo, los modelos y los archivos temporales. El tamaño y la velocidad dependen mucho del equipo y de los modelos elegidos.
 
-Convertir automáticamente:
-
-```text
-Vídeo de 3 horas
-```
-
-en algo parecido a:
-
-```text
-Vídeo de 30-60 minutos
-```
-
-eliminando:
-
-- silencios
-- tiempos muertos
-- errores
-- pausas largas
-- repeticiones
-
-y conservando:
-
-- progreso importante
-- momentos divertidos
-- explicaciones relevantes
-- descubrimientos
-- eventos clave
-
----
-
-# 🧠 Tecnologías Utilizadas
-
-## Ollama
-
-Ejecuta el modelo local.
-
-Modelo principal:
-
-```bash
-gemma3:12b-it-qat
-```
-
-Opcional:
-
-```bash
-llama3.1:8b
-```
-
----
-
-## Faster Whisper
-
-Convierte automáticamente el audio del vídeo en texto.
-
-```text
-Video
-↓
-Audio
-↓
-Transcripción
-```
-
----
-
-## Gemma 3
-
-Actúa como editor virtual.
-
-Analiza bloques de aproximadamente 2 minutos y decide:
-
-- conservar
-- eliminar
-- puntuar interés
-
-Ejemplo:
-
-```json
-{
-  "score": 8,
-  "keep": true,
-  "reason": "evento importante"
-}
-```
-
----
-
-## FFmpeg
-
-Realiza los cortes reales del vídeo.
-
-```text
-Segmentos seleccionados
-↓
-Corte
-↓
-Montaje
-↓
-Exportación
-```
-
----
-
-# ✅ Características actuales
-
-La versión actual incorpora:
-
-✅ Transcripción automática con Faster Whisper
-
-✅ Compatibilidad CPU y GPU
-
-✅ División automática en bloques
-
-✅ Análisis mediante Gemma 3
-
-✅ Recuperación de JSON roto
-
-✅ Gestión de errores
-
-✅ Fusión automática de segmentos consecutivos
-
-✅ Limpieza automática de archivos temporales
-
-✅ Renderizado automático del vídeo final
-
-✅ Métricas de duración
-
-✅ Métricas de tiempo de proceso
-
-✅ Funcionamiento completamente local
-
----
-
-# 📂 Estructura del Proyecto
-
-```text
-youtube-ai-editor/
-
-├── run.py
-├── config.py
-├── requirements.txt
-
-├── input/
-│   └── video.mp4
-
-├── output/
-
-├── transcripts/
-
-├── analysis/
-
-└── modules/
-
-    ├── __init__.py
-
-    ├── transcriber.py
-    ├── chunker.py
-    ├── ollama_editor.py
-    ├── analyzer.py
-    └── ffmpeg_tools.py
-```
-
----
-
-# ⚙️ Instalación
-
-## 1. Python
-
-Versión recomendada:
-
-```text
-Python 3.10+
-```
-
----
-
-## 2. Ollama
-
-Descargar:
-
-```text
-https://ollama.com
-```
-
----
-
-## 3. Descargar Gemma
-
-```bash
-ollama pull gemma3:12b-it-qat
-```
-
-Opcional:
-
-```bash
-ollama pull llama3.1:8b
-```
-
----
-
-## 4. Instalar FFmpeg
-
-Comprobar:
-
-```bash
-ffmpeg -version
-```
-
----
-
-## 5. Crear entorno virtual
-
-Windows:
+Crea un entorno virtual e instala las dependencias:
 
 ```bash
 python -m venv .venv
-
-.venv\Scripts\activate
-```
-
-Linux:
-
-```bash
-python -m venv .venv
-
+# macOS / Linux
 source .venv/bin/activate
-```
-
----
-
-## 6. Instalar dependencias
-
-```bash
+# Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
----
+Descarga el modelo de Ollama configurado por defecto y comprueba FFmpeg:
 
-# 📄 Configuración
-
-Archivo:
-
-```python
-config.py
+```bash
+ollama pull qwen3:8b
+ffmpeg -version
 ```
 
-Configuración actual:
+Primero se ejecuta Whisper y después Qwen analiza la transcripción; no se transcribe el vídeo dos veces. Faster Whisper descargará su modelo la primera vez que se use. El predeterminado es `large-v3`, que requiere recursos considerables; puedes elegir otro en `config.py`.
 
-```python
-VIDEO_FILE = "input/video.mp4"
+## Uso
 
-WHISPER_MODEL = "large-v3"
-
-OLLAMA_MODEL = "gemma3:12b-it-qat"
-
-OLLAMA_URL = "http://localhost:11434/api/generate"
-
-CHUNK_SECONDS = 120
-
-MIN_SCORE = 7
-
-TARGET_DURATION_MINUTES = 50
-
-MIN_SILENCE_DURATION = 2
-
-MIN_SILENCE_DB = -35
-
-TRANSCRIPT_FILE = "transcripts/transcript.json"
-
-CHUNKS_FILE = "analysis/chunks.json"
-
-DECISIONS_FILE = "analysis/decisions.json"
-
-SEGMENTS_FILE = "analysis/segments.json"
-
-OUTPUT_VIDEO = "output/final_video.mp4"
-```
-
----
-
-# ▶️ Uso
-
-Colocar el vídeo dentro de:
-
-```text
-input/video.mp4
-```
-
-Después:
+1. Coloca el vídeo en `input/video.mp4`, o cambia `VIDEO_FILE` en `config.py`.
+2. Asegúrate de que Ollama está funcionando y que el modelo elegido está descargado.
+3. Ejecuta desde la raíz del proyecto:
 
 ```bash
 python run.py
 ```
 
----
+Encontrarás el montaje en `output/final_video.mp4`. Cada ejecución sobrescribe los archivos de salida con los mismos nombres. Si el análisis falla, el proceso se detiene. Al volver a ejecutar, reutiliza la transcripción y las decisiones guardadas cuando corresponden al mismo vídeo y configuración. La transcripción solo se guarda al completarse; si se interrumpe a mitad, hay que repetirla.
 
-# 🔄 Flujo Completo
+### Grabaciones largas: reanudar y revisar
 
-## Paso 1
+Cada bloque analizado se guarda en un archivo de progreso. Si se interrumpe el análisis, ejecuta de nuevo `python run.py`: continuará donde se quedó. La transcripción se reutiliza si coinciden la ruta, tamaño y fecha del vídeo, el modelo de Whisper y sus opciones; el análisis se reinicia si cambian los bloques, modelo de Ollama, instrucciones o ajustes de razonamiento. Cambiar `MIN_SCORE` o los márgenes reutiliza las decisiones y recalcula los cortes.
 
-Whisper transcribe el vídeo.
+Para preparar los cortes sin exportar el vídeo, revisa `analysis/decisions.json` y `analysis/segments.json` después de ejecutar:
 
-Resultado:
-
-```text
-transcripts/transcript.json
+```bash
+python run.py --sin-render
 ```
 
----
+Para exportar después, ejecuta `python run.py`; reutilizará el trabajo compatible. Para repetir transcripción y análisis desde cero, usa `python run.py --reiniciar`. No ejecutes dos procesos sobre las mismas rutas simultáneamente. La comprobación de identidad del vídeo usa su ruta, tamaño y fecha, no una huella de todo el contenido; usa `--reiniciar` si has sustituido el archivo conservando esos datos. Un archivo final de una ejecución anterior puede seguir existiendo tras un fallo o después de `--sin-render`.
 
-## Paso 2
+Se muestra el tiempo de cada etapa y una estimación durante el análisis. La duración seleccionada es aproximada y puede incluir margen más allá del final del vídeo. La exportación todavía comienza de nuevo si se interrumpe.
 
-La transcripción se divide en bloques de aproximadamente:
+Los archivos intermedios permiten revisar las decisiones:
 
-```text
-2 minutos
+| Archivo | Contenido |
+| --- | --- |
+| `transcripts/transcript.json` | Frases transcritas y tiempos. |
+| `analysis/chunks.json` | Bloques enviados al modelo. |
+| `analysis/decisions.json` | Puntuación, decisión y motivo de cada bloque. |
+| `analysis/segments.json` | Intervalos seleccionados para el montaje. |
+
+## Configuración
+
+Edita `config.py` antes de ejecutar:
+
+- `VIDEO_FILE` y `OUTPUT_VIDEO`: rutas de entrada y salida.
+- `WHISPER_MODEL`: modelo de transcripción.
+- `WHISPER_DEVICE`: `cpu` por defecto o `cuda` para usar una GPU NVIDIA con un entorno CUDA compatible con Faster Whisper. Para una RTX 4060, prueba `cuda` tras instalar las dependencias de CUDA requeridas por tu versión de Faster Whisper; si no está configurado correctamente, vuelve a `cpu`.
+- `OLLAMA_MODEL` y `OLLAMA_URL`: modelo y dirección del servidor local. Por defecto se usa `qwen3:8b`.
+- `OLLAMA_THINK`: `False` desactiva el razonamiento adicional en modelos compatibles para agilizar el análisis; `True` lo activa y `None` usa el valor por defecto del modelo. El resultado editorial puede variar.
+- `CHUNK_SECONDS`: duración aproximada a partir de la cual se cierra un bloque; una frase larga puede hacer que se supere.
+- `MAX_TRANSCRIPT_GAP`: separación en segundos entre frases a partir de la cual se inicia otro bloque. Los intervalos largos sin voz entre bloques quedan fuera del montaje; aumentarlo puede conservar más contexto, pero también más esperas.
+- `MIN_SCORE`: puntuación mínima de 0 a 10 para conservar un bloque que el modelo también haya marcado como `keep`. Un valor menor conserva más contenido; no garantiza una duración concreta.
+- `PRE_ROLL_SECONDS`: segundos que se recuperan antes de cada bloque seleccionado, aunque no haya voz. Sirve para incluir parte de la acción previa al comentario. El inicio nunca será anterior al segundo 0.
+- `POST_ROLL_SECONDS`: segundos añadidos después de cada bloque seleccionado. Si el margen sobrepasa el final del vídeo, FFmpeg terminará al llegar al final.
+
+### Ejemplos de configuración
+
+Cambia estos valores en `config.py` según el vídeo. Son puntos de partida: la IA puede puntuar de forma distinta y también tiene que marcar el bloque como conservable.
+
+| Estilo | `MIN_SCORE` | `PRE_ROLL_SECONDS` | `POST_ROLL_SECONDS` | Efecto esperado |
+| --- | ---: | ---: | ---: | --- |
+| Conservar bastante | 4 | 20 | 2 | Incluye más momentos medianamente interesantes y contexto. |
+| Equilibrado (por defecto) | 5 | 15 | 1 | Conserva interés medio y algo de acción previa. |
+| Solo lo más destacado | 8 | 10 | 1 | Reduce más, con mayor riesgo de perder contexto. |
+
+Por ejemplo, si tu comentario empieza en el segundo 100 y ese bloque se conserva, con `PRE_ROLL_SECONDS = 15` el corte empezará en el segundo 85. Si la acción ocurrió antes, aumenta ese margen. El margen se aplica a **todos los bloques seleccionados**: también puede recuperar parte de otro bloque descartado o de una espera. El modelo no sabe exactamente cuándo sucedió la acción ni puede garantizar que el comentario se refiera a ella.
+
+`TARGET_DURATION_MINUTES`, `MIN_SILENCE_DURATION` y `MIN_SILENCE_DB` están reservados para mejoras futuras y **actualmente no modifican el resultado**. La separación por pausas usa los tiempos de la transcripción, no un detector de silencio del audio.
+
+## Limitaciones y mejoras pendientes
+
+- La duración final no está garantizada: depende de los bloques elegidos por el modelo.
+- Los cortes se hacen por bloques completos y pueden comenzar o terminar de forma brusca. No hay eliminación precisa de pausas dentro de un bloque ni detección real de repeticiones.
+- El contenido sin voz que quede fuera de los márgenes, incluido el principio y el final anteriores o posteriores a la transcripción, puede quedar fuera. Un vídeo sin voz transcrita no se puede procesar con este flujo.
+- El contexto entre bloques es limitado; el modelo puede interpretar mal una explicación, una broma o un momento relevante.
+- Todavía no hay previsualización, revisión interactiva, reanudación, análisis visual ni generación de capítulos.
+- Los fragmentos temporales de FFmpeg se eliminan al terminar la exportación o si falla.
+
+Las siguientes mejoras útiles serían cortes por frase, revisión manual antes del renderizado, reanudación por etapas y una selección orientada a una duración aproximada. Los planes para títulos, capítulos y otros metadatos están en [ROADMAP_V3.md](ROADMAP_V3.md).
+
+## Pruebas
+
+Las pruebas simulan las respuestas de Ollama y no requieren modelos ni vídeos. Instala primero las dependencias y ejecuta:
+
+```bash
+python -m unittest discover -s tests -v
 ```
-
-Resultado:
-
-```text
-analysis/chunks.json
-```
-
----
-
-## Paso 3
-
-Gemma analiza cada bloque.
-
-Ejemplo:
-
-```json
-{
-  "score": 9,
-  "keep": true,
-  "reason": "descubrimiento importante"
-}
-```
-
-Resultado:
-
-```text
-analysis/decisions.json
-```
-
----
-
-## Paso 4
-
-Se conservan únicamente los bloques aprobados.
-
-Resultado:
-
-```text
-analysis/segments.json
-```
-
-Ejemplo:
-
-```json
-[
-  {
-    "start": 0,
-    "end": 120
-  },
-  {
-    "start": 340,
-    "end": 600
-  }
-]
-```
-
----
-
-## Paso 5
-
-Los segmentos cercanos se fusionan automáticamente.
-
-Antes:
-
-```json
-[
-  {
-    "start": 0,
-    "end": 120
-  },
-  {
-    "start": 121,
-    "end": 240
-  }
-]
-```
-
-Después:
-
-```json
-[
-  {
-    "start": 0,
-    "end": 240
-  }
-]
-```
-
----
-
-## Paso 6
-
-FFmpeg:
-
-- corta
-- une
-- exporta
-
-Resultado:
-
-```text
-output/final_video.mp4
-```
-
----
-
-# 📁 Archivos Generados
-
-## transcript.json
-
-Contiene la transcripción completa.
-
----
-
-## chunks.json
-
-Contiene la división de la transcripción.
-
----
-
-## decisions.json
-
-Contiene las decisiones tomadas por Gemma.
-
-Ejemplo:
-
-```json
-{
-  "score": 2,
-  "keep": false,
-  "reason": "tiempo muerto"
-}
-```
-
----
-
-## segments.json
-
-Contiene únicamente los fragmentos aprobados.
-
----
-
-## final_video.mp4
-
-Vídeo final exportado.
-
----
-
-# 📊 Rendimiento esperado
-
-Equipo de referencia:
-
-```text
-RTX 3060 / 4060
-32 GB RAM
-```
-
-Vídeo de:
-
-```text
-3 horas
-```
-
-Tiempo aproximado:
-
-### Whisper
-
-```text
-10-40 min
-```
-
-### Gemma
-
-```text
-10-30 min
-```
-
-### Exportación
-
-```text
-10-30 min
-```
-
-### Tiempo total
-
-```text
-30-100 min
-```
-
-Dependiendo del hardware.
-
----
-
-# ⚠️ Limitaciones actuales
-
-La IA trabaja únicamente con texto.
-
-Actualmente NO analiza:
-
-- imagen
-- escenas
-- inventario
-- expresiones faciales
-- HUD
-- mapas
-- combates silenciosos
-- eventos visuales
-
-Por lo tanto puede perder momentos importantes si no se hablan durante el vídeo.
-
----
-
-# 🚧 Roadmap V2
-
-Próximas mejoras previstas:
-
-✅ Detección automática de silencios
-
-✅ Eliminación automática de pausas largas
-
-✅ Segmentos internos más precisos
-
-✅ Detección de repeticiones
-
-✅ Mejor reducción de duración
-
-✅ Exportación optimizada
-
-Objetivo:
-
-```text
-3 horas
-↓
-30-50 minutos
-```
-
----
-
-# 🚧 Roadmap V3
-
-Automatización para YouTube:
-
-- título automático
-- descripción automática
-- hashtags
-- capítulos
-- metadatos SEO
-
----
-
-# 🚧 Roadmap V4
-
-Integración futura con:
-
-- FilmCraft
-- MCP
-- Agentes autónomos
-
----
-
-# 🎯 Estado actual
-
-Versión actual:
-
-```text
-Video
-↓
-Whisper
-↓
-Gemma
-↓
-FFmpeg
-↓
-Video final
-```
-
-Versión futura:
-
-```text
-Video
-↓
-Whisper
-↓
-Detección silencios
-↓
-Gemma
-↓
-Refinado avanzado
-↓
-FFmpeg
-↓
-Video optimizado
-```
-
----
-
-# 🎯 Visión Final
-
-Construir un editor autónomo capaz de:
-
-```text
-Video bruto
-↓
-Transcripción
-↓
-Análisis IA
-↓
-Selección automática
-↓
-Montaje
-↓
-Exportación
-↓
-Título
-↓
-Descripción
-↓
-Capítulos
-↓
-Listo para YouTube
-```
-
-Todo local.
-
-Todo gratuito.
-
-Todo basado en software libre y modelos abiertos.

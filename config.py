@@ -9,7 +9,10 @@ VIDEO_FILE = "input/video.mp4"
 WHISPER_MODEL = "large-v3"
 
 # Ollama
-OLLAMA_MODEL = "gemma3:12b-it-qat"
+OLLAMA_MODEL = "qwen3:8b"
+# Desactivar el razonamiento adicional para acelerar el análisis.
+# None usa el comportamiento predeterminado del modelo.
+OLLAMA_THINK = False
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 # Fragmentacion
@@ -20,10 +23,20 @@ OLLAMA_URL = "http://localhost:11434/api/generate"
 #
 CHUNK_SECONDS = 120
 
-# Gemma debe puntuar al menos esto
+# Separar bloques cuando no hay voz transcrita durante este intervalo.
+MAX_TRANSCRIPT_GAP = 10
+
+# "cpu" o "cuda" (CUDA requiere una instalación compatible).
+WHISPER_DEVICE = "cpu"
+
+# El modelo debe puntuar al menos esto
 # para que el segmento se conserve.
 
-MIN_SCORE = 7
+MIN_SCORE = 5
+
+# Segundos de contexto conservados antes y después de cada bloque seleccionado.
+PRE_ROLL_SECONDS = 15
+POST_ROLL_SECONDS = 1
 
 # Objetivo final aproximado
 TARGET_DURATION_MINUTES = 50

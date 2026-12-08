@@ -4,7 +4,8 @@ import os
 from config import (
     TRANSCRIPT_FILE,
     CHUNKS_FILE,
-    CHUNK_SECONDS
+    CHUNK_SECONDS,
+    MAX_TRANSCRIPT_GAP
 )
 
 
@@ -47,6 +48,17 @@ def create_chunks():
 
         if chunk_start is None:
 
+            chunk_start = segment["start"]
+
+        # Do not silently include a long interval with no transcribed speech.
+        if current_chunk and segment["start"] - current_chunk[-1]["end"] > MAX_TRANSCRIPT_GAP:
+            last = current_chunk[-1]
+            chunks.append({
+                "start": current_chunk[0]["start"], "end": last["end"],
+                "duration": round(last["end"] - current_chunk[0]["start"], 2),
+                "segments": current_chunk
+            })
+            current_chunk = []
             chunk_start = segment["start"]
 
         current_chunk.append(

@@ -240,13 +240,11 @@ def render_final_video():
 
     create_temp_dir()
 
-    files = extract_all_segments(
-        segments
-    )
-
-    merge_segments(
-        files
-    )
+    try:
+        files = extract_all_segments(segments)
+        merge_segments(files)
+    finally:
+        shutil.rmtree(TEMP_DIR, ignore_errors=True)
 
     print()
 

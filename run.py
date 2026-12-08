@@ -1,179 +1,57 @@
-import os
-import time
+import argparse
 import json
+import time
 
-from modules.transcriber import (
-    transcribe_video
-)
-
-from modules.chunker import (
-    create_chunks
-)
-
-from modules.analyzer import (
-    run_analysis
-)
-
-from modules.ffmpeg_tools import (
-    render_final_video
-)
-
-from config import (
-    SEGMENTS_FILE
-)
-
-
-def print_banner():
-
-    print()
-    print("=" * 60)
-    print(" AI YOUTUBE EDITOR ")
-    print("=" * 60)
-    print()
+from config import SEGMENTS_FILE
+from modules.analyzer import run_analysis
+from modules.chunker import create_chunks
+from modules.ffmpeg_tools import render_final_video
+from modules.transcriber import transcribe_video
 
 
 def seconds_to_human(seconds):
-
-    hours = int(seconds // 3600)
-
-    minutes = int(
-        (seconds % 3600) // 60
-    )
-
-    secs = int(
-        seconds % 60
-    )
-
-    return (
-        f"{hours:02}:{minutes:02}:{secs:02}"
-    )
+    seconds = int(seconds)
+    return f'{seconds // 3600:02}:{seconds % 3600 // 60:02}:{seconds % 60:02}'
 
 
 def calculate_final_duration():
-
-    if not os.path.exists(
-        SEGMENTS_FILE
-    ):
-        return 0
-
-    with open(
-        SEGMENTS_FILE,
-        "r",
-        encoding="utf-8"
-    ) as file:
-
-        segments = json.load(
-            file
-        )
-
-    total = 0
-
-    for segment in segments:
-
-        total += (
-            segment["end"]
-            - segment["start"]
-        )
-
-    return total
+    with open(SEGMENTS_FILE, encoding='utf-8') as stream:
+        return sum(segment['end'] - segment['start'] for segment in json.load(stream))
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Prepara un primer montaje de un vídeo largo.')
+    parser.add_argument('--reiniciar', action='store_true',
+                        help='Vuelve a transcribir y analizar sin reutilizar el progreso anterior.')
+    parser.add_argument('--sin-render', action='store_true',
+                        help='Analiza y guarda los cortes sin exportar el vídeo.')
+    args = parser.parse_args()
+    started = time.monotonic()
+    timings = []
 
-    start_time = time.time()
+    def stage(name, function):
+        print(f'\n[{name}]', flush=True)
+        before = time.monotonic()
+        result = function()
+        elapsed = time.monotonic() - before
+        timings.append((name, elapsed))
+        print(f'[TIEMPO] {name}: {seconds_to_human(elapsed)}')
+        return result
 
-    try:
-
-        print_banner()
-
-        print(
-            "[1/4] TRANSCRIPCION"
-        )
-
-        transcribe_video()
-
-        print()
-        print(
-            "[2/4] CREACION DE BLOQUES"
-        )
-
-        create_chunks()
-
-        print()
-        print(
-            "[3/4] ANALISIS IA"
-        )
-
-        run_analysis()
-
-        duration = (
-            calculate_final_duration()
-        )
-
-        print()
-        print(
-            "[4/4] RENDERIZADO VIDEO"
-        )
-
-        render_final_video()
-
-        total_time = (
-            time.time()
-            - start_time
-        )
-
-        print()
-        print("=" * 60)
-        print("PROCESO COMPLETADO")
-        print("=" * 60)
-
-        print()
-
-        print(
-            "[RESUMEN]"
-        )
-
-        print()
-
-        print(
-            f"Duracion seleccionada:"
-        )
-
-        print(
-            f"{seconds_to_human(duration)}"
-        )
-
-        print()
-
-        print(
-            f"Tiempo total proceso:"
-        )
-
-        print(
-            f"{seconds_to_human(total_time)}"
-        )
-
-        print()
-
-    except Exception as error:
-
-        print()
-
-        print("=" * 60)
-        print("ERROR")
-        print("=" * 60)
-
-        print()
-
-        print(
-            str(error)
-        )
-
-        print()
-
-        raise
+    stage('TRANSCRIPCION', lambda: transcribe_video(restart=args.reiniciar))
+    stage('CREACION DE BLOQUES', create_chunks)
+    stage('ANALISIS IA', lambda: run_analysis(restart=args.reiniciar))
+    duration = calculate_final_duration()
+    if args.sin_render:
+        print('\n[INFO] Análisis preparado; no se ha exportado el vídeo.')
+    else:
+        stage('RENDERIZADO', render_final_video)
+    print('\n[RESUMEN]')
+    for name, elapsed in timings:
+        print(f'{name}: {seconds_to_human(elapsed)}')
+    print(f'Duración seleccionada aproximada: {seconds_to_human(duration)}')
+    print(f'Tiempo total: {seconds_to_human(time.monotonic() - started)}')
 
 
-if __name__ == "__main__":
-
+if __name__ == '__main__':
     main()
