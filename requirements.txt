@@ -1,4 +1,7 @@
 faster-whisper
+av==15.1.0
+nvidia-cublas-cu12; platform_system == "Windows"
+nvidia-cudnn-cu12; platform_system == "Windows"
 requests
 tqdm
 python-dotenv

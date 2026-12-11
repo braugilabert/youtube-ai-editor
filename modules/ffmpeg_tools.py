@@ -2,6 +2,8 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
+from tqdm import tqdm
 
 from config import (
     VIDEO_FILE,
@@ -75,7 +77,8 @@ def validate_segments():
 
 def extract_segment(
     segment,
-    output_path
+    output_path,
+    progress=None
 ):
 
     start = segment["start"]
@@ -91,6 +94,8 @@ def extract_segment(
         "ffmpeg",
 
         "-y",
+        "-progress", "pipe:1",
+        "-nostats",
 
         "-ss",
         str(start),
@@ -119,9 +124,33 @@ def extract_segment(
         output_path
     ]
 
-    run_command(
-        command
-    )
+    # Keep diagnostic output in a temporary file so stderr cannot fill a pipe.
+    with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as errors:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors,
+                                   text=True, encoding='utf-8', errors='replace')
+        reported = 0.0
+        try:
+            for line in process.stdout:
+                if line.startswith('out_time_us='):
+                    try:
+                        current = min(duration, max(0.0, int(line.split('=', 1)[1]) / 1_000_000))
+                    except ValueError:
+                        continue
+                    if progress and current > reported:
+                        progress.update(current - reported)
+                        reported = current
+            code = process.wait()
+        finally:
+            process.stdout.close()
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+        if code:
+            errors.seek(0)
+            print(errors.read())
+            raise RuntimeError('FFmpeg devolvió un error')
+        if progress and reported < duration:
+            progress.update(duration - reported)
 
 
 def extract_all_segments(
@@ -136,23 +165,21 @@ def extract_all_segments(
     )
     print()
 
-    for index, segment in enumerate(
-        segments
-    ):
+    total = sum(max(0, segment['end'] - segment['start']) for segment in segments)
+    with tqdm(total=total, unit='s', desc='Exportación de fragmentos') as progress:
+      for index, segment in enumerate(segments):
 
         output_file = os.path.join(
             TEMP_DIR,
             f"segment_{index}.mp4"
         )
 
-        print(
-            f"[{index+1}/{len(segments)}] "
-            f"{segment['start']} -> {segment['end']}"
-        )
+        progress.set_postfix_str(f'fragmento {index + 1}/{len(segments)}')
 
         extract_segment(
             segment,
-            output_file
+            output_file,
+            progress
         )
 
         files.append(

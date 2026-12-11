@@ -6,10 +6,10 @@ Una herramienta local para convertir grabaciones largas en un primer montaje má
 
 ## Cómo funciona
 
-1. **Faster Whisper** transcribe la voz del vídeo.
-2. La transcripción se divide en bloques de aproximadamente dos minutos; las pausas largas entre frases también separan bloques.
+1. El modo principal detecta los tramos con voz; **Faster Whisper** los transcribe.
+2. La transcripción se divide en bloques de aproximadamente 20 segundos; las pausas largas entre frases también separan bloques.
 3. Un modelo local mediante **Ollama** puntúa cada bloque y decide si merece conservarse.
-4. Se seleccionan los bloques aprobados que superan la puntuación mínima, se añade margen antes y después y se unen los intervalos solapados o separados por hasta cinco segundos.
+4. Se combinan los tramos de voz con las puntuaciones: se recortan pausas largas y los bloques considerados poco interesantes, y se añade más contexto a los destacados. Los márgenes solapados se unen.
 5. **FFmpeg** recorta y une esos intervalos en un vídeo final.
 
 El análisis de IA se hace localmente, sin API de pago. La primera descarga de modelos y dependencias sí necesita conexión a internet. El modelo no ve las imágenes ni escucha el audio directamente.
@@ -41,6 +41,8 @@ ffmpeg -version
 Primero se ejecuta Whisper y después Qwen analiza la transcripción; no se transcribe el vídeo dos veces. Faster Whisper descargará su modelo la primera vez que se use. El predeterminado es `large-v3`, que requiere recursos considerables; puedes elegir otro en `config.py`.
 
 ## Uso
+
+Para elegir entre selección editorial, cortes cuando no se detecta voz y voz combinada con importancia, consulta [la guía de cortes](GUIA_DE_CORTES.md). El acceso `Iniciar solo voz.bat` usa detección de voz sin Whisper ni Ollama; `Iniciar voz e importancia.bat` combina voz, transcripción y valoración editorial.
 
 1. Coloca el vídeo en `input/video.mp4`, o cambia `VIDEO_FILE` en `config.py`.
 2. Asegúrate de que Ollama está funcionando y que el modelo elegido está descargado.
@@ -97,7 +99,7 @@ Cambia estos valores en `config.py` según el vídeo. Son puntos de partida: la 
 | Estilo | `MIN_SCORE` | `PRE_ROLL_SECONDS` | `POST_ROLL_SECONDS` | Efecto esperado |
 | --- | ---: | ---: | ---: | --- |
 | Conservar bastante | 4 | 20 | 2 | Incluye más momentos medianamente interesantes y contexto. |
-| Equilibrado (por defecto) | 5 | 15 | 1 | Conserva interés medio y algo de acción previa. |
+| Equilibrado (por defecto) | 6 | 2 | 1 | Aplica un margen corto y favorece cortes entre bloques. |
 | Solo lo más destacado | 8 | 10 | 1 | Reduce más, con mayor riesgo de perder contexto. |
 
 Por ejemplo, si tu comentario empieza en el segundo 100 y ese bloque se conserva, con `PRE_ROLL_SECONDS = 15` el corte empezará en el segundo 85. Si la acción ocurrió antes, aumenta ese margen. El margen se aplica a **todos los bloques seleccionados**: también puede recuperar parte de otro bloque descartado o de una espera. El modelo no sabe exactamente cuándo sucedió la acción ni puede garantizar que el comentario se refiera a ella.

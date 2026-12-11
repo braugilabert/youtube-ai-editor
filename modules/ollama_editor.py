@@ -5,7 +5,8 @@ import requests
 from config import (
     OLLAMA_MODEL,
     OLLAMA_THINK,
-    OLLAMA_URL
+    OLLAMA_URL,
+    OLLAMA_CONTEXT
 )
 
 
@@ -39,10 +40,15 @@ CRITERIOS PARA ELIMINAR:
 - silencios
 - tiempos muertos
 - repetir información
+- conversaciones rutinarias que no aportan a la historia o al entretenimiento
 - caminar sin objetivo
 - gestión rutinaria de inventario
 - esperas innecesarias
 - errores
+
+No consideres interesante un bloque únicamente porque contiene voz o describe
+acciones ordinarias. Valora si aporta algo al espectador. Si la transcripción
+no permite saberlo, evita inventar sucesos o detalles visuales.
 
 RESPONDE EXCLUSIVAMENTE JSON.
 
@@ -105,7 +111,8 @@ def call_ollama(prompt):
         "model": OLLAMA_MODEL,
         "prompt": prompt,
         "stream": False,
-        "format": "json"
+        "format": "json",
+        "options": {"num_ctx": OLLAMA_CONTEXT if len(prompt) <= 6000 else 16384}
     }
 
     if OLLAMA_THINK is not None:
@@ -120,6 +127,40 @@ def call_ollama(prompt):
     response.raise_for_status()
 
     return response.json()
+
+
+def analyze_batch(chunks):
+    """Puntúa varios bloques en una petición; comprueba que no falta ninguno."""
+    if len(chunks) == 1:
+        return [analyze_chunk(chunks[0])]
+    entries = [{'id': i, 'texto': '\n'.join(s['text'] for s in chunk['segments'])}
+               for i, chunk in enumerate(chunks)]
+    prompt = (SYSTEM_PROMPT + '\nAnaliza CADA bloque por separado. '
+              'Responde solo un objeto JSON con clave "resultados": una lista con '
+              'un elemento por bloque, con id, score, keep y reason. '
+              'Conserva todos los id sin repetir ni omitir.\nBLOQUES:\n' +
+              json.dumps(entries, ensure_ascii=False))
+    try:
+        response = call_ollama(prompt)
+        results = extract_json(response['response'])['resultados']
+        if not isinstance(results, list) or len(results) != len(chunks):
+            raise ValueError('Número incorrecto de resultados')
+        indexed = {}
+        for result in results:
+            i = result['id']
+            score, keep, reason = result['score'], result['keep'], result['reason']
+            if (isinstance(i, bool) or not isinstance(i, int) or i not in range(len(chunks))
+                    or i in indexed or isinstance(score, bool) or not isinstance(score, (int, float))
+                    or not 0 <= score <= 10 or not isinstance(keep, bool) or not isinstance(reason, str)):
+                raise ValueError('Resultado de lote inválido')
+            indexed[i] = {'start': chunks[i]['start'], 'end': chunks[i]['end'],
+                          'score': score, 'keep': keep, 'reason': reason}
+        return [indexed[i] for i in range(len(chunks))]
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+        print('[AVISO] Respuesta de lote inválida; se revisará cada bloque por separado.')
+        return [analyze_chunk(chunk) for chunk in chunks]
+    except requests.RequestException as error:
+        raise RuntimeError(f'No se pudo analizar el lote: {error}') from error
 
 
 def analyze_chunk(chunk):

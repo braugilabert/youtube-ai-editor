@@ -12,13 +12,10 @@ from config import (
     SEGMENTS_FILE,
     MIN_SCORE,
     PRE_ROLL_SECONDS,
-    POST_ROLL_SECONDS
+    POST_ROLL_SECONDS,
+    OLLAMA_BATCH_SIZE,
+    OLLAMA_CONTEXT
 )
-
-from modules.ollama_editor import (
-    analyze_chunk
-)
-
 
 def merge_segments(segments):
 
@@ -38,7 +35,7 @@ def merge_segments(segments):
             - previous["end"]
         )
 
-        if gap <= 5:
+        if gap <= 0.5:
 
             previous["end"] = max(
                 previous["end"],
@@ -86,7 +83,8 @@ def run_analysis(restart=False):
     signature = digest({"chunks": chunks, "model": ollama_editor.OLLAMA_MODEL,
                         "url": ollama_editor.OLLAMA_URL,
                         "think": ollama_editor.OLLAMA_THINK,
-                        "prompt": ollama_editor.SYSTEM_PROMPT, "version": 1})
+                        "prompt": ollama_editor.SYSTEM_PROMPT, "context": OLLAMA_CONTEXT,
+                        "batch_size": OLLAMA_BATCH_SIZE, "version": 2})
     checkpoint_path = DECISIONS_FILE + ".progress.json"
     if restart and os.path.exists(checkpoint_path):
         os.unlink(checkpoint_path)
@@ -106,9 +104,19 @@ def run_analysis(restart=False):
         ):
             decisions = saved
     print(f"[INFO] Bloques: {len(chunks)}; recuperados: {len(decisions)}")
-    for chunk in tqdm(chunks[len(decisions):], initial=len(decisions), total=len(chunks), unit="bloque"):
-        decisions.append(analyze_chunk(chunk))
-        write_json(checkpoint_path, {"signature": signature, "decisions": decisions})
+    with tqdm(initial=len(decisions), total=len(chunks), unit="bloque") as progress:
+        while len(decisions) < len(chunks):
+            batch = []
+            chars = 0
+            for chunk in chunks[len(decisions):len(decisions) + max(1, OLLAMA_BATCH_SIZE)]:
+                size = sum(len(s['text']) for s in chunk['segments'])
+                if batch and chars + size > 4000:
+                    break
+                batch.append(chunk)
+                chars += size
+            decisions.extend(ollama_editor.analyze_batch(batch))
+            write_json(checkpoint_path, {"signature": signature, "decisions": decisions})
+            progress.update(len(batch))
 
     kept_segments = [{"start": max(0, result["start"] - PRE_ROLL_SECONDS),
                       "end": result["end"] + POST_ROLL_SECONDS}
