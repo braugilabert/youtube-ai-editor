@@ -29,6 +29,15 @@ MAX_TRANSCRIPT_GAP = 10
 # "cpu" o "cuda" (CUDA requiere una instalación compatible).
 WHISPER_DEVICE = "cuda"
 
+# Exportación de vídeo: "gpu" usa NVIDIA NVENC; "cpu" usa libx264.
+EXPORTACION_VIDEO = "gpu"
+# Calidad NVENC de 0 a 51: un número menor conserva más detalle y ocupa más.
+NVENC_CALIDAD = 20
+# Velocidad de NVENC: p2 es más rápido; p4 ofrece otro equilibrio de compresión.
+NVENC_PRESET = "p2"
+# Exporta hasta dos fragmentos simultáneos; usa 1 para volver al modo anterior.
+EXPORTACIONES_SIMULTANEAS = 2
+
 # Modo predeterminado: "ia", "voz" o "importancia".
 MODO_EDICION = "importancia"
 # Detección de voz: ajustes generales utilizados por el editor principal.

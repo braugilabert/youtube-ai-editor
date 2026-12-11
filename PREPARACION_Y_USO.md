@@ -1,30 +1,31 @@
 ﻿# Preparación y uso de YouTube AI Editor
 
+Este archivo resume la preparación realizada en este equipo. Para elegir botón y empezar, consulta [Lee esto antes de empezar](LEE%20ESTO%20ANTES%20DE%20EMPEZAR.md). Para ajustar los cortes, consulta [la guía de cortes](GUIA_DE_CORTES.md).
+
 ## Preparación realizada
 
-- Instalación de Python 3.12 y creación del entorno local `.venv`.
-- Instalación de las dependencias del editor y de FFmpeg dentro del entorno.
-- Descargas iniciadas: `qwen3:8b` para Ollama y `large-v3` para Whisper. La descarga de Whisper ha sufrido tiempos de espera y puede necesitar reintentarse al iniciar el editor.
-- Creación del acceso `Iniciar editor.bat` y ejecución de las pruebas del proyecto.
+- Se instaló Python 3.12 y se creó el entorno local `.venv`, con las dependencias del editor y FFmpeg. Los botones utilizan ese entorno automáticamente; no hace falta activarlo a mano. La carpeta se conserva en el ordenador y Git la ignora.
+- Se descargaron `qwen3:8b` para Ollama y `large-v3` para Whisper. Whisper está configurado para usar CUDA en la GPU NVIDIA; se comprobó la transcripción con el modelo grande en un vídeo corto.
+- Se prepararon los botones `Iniciar editor.bat`, `Iniciar solo voz.bat` e `Iniciar voz e importancia.bat`. La guía inicial explica sus diferencias y qué archivo produce cada uno.
+- La exportación usa por defecto NVIDIA NVENC para codificar H.264, calidad variable `20`, preset rápido `p2` y hasta dos fragmentos simultáneos. La CPU sigue leyendo el vídeo; el audio se codifica en AAC. Se puede volver a la CPU, al preset `p4` o a un solo fragmento desde `config.py`.
 
 ## Cómo usarlo
 
 1. Copia un vídeo con voz a la carpeta `input` y llama a la copia `video.mp4`. Conserva el original en otro lugar.
-2. Comprueba que Ollama está abierto.
-3. Haz doble clic en `Iniciar editor.bat`. Se abrirá una ventana con el progreso. Déjala abierta hasta que termine.
-4. Encontrarás el resultado en `output/final_video.mp4`. Revísalo antes de publicarlo: la IA se basa en lo que se dice y no ve las imágenes.
+2. Si vas a usar el editor principal o voz e importancia, comprueba que Ollama está abierto. El botón solo voz no utiliza Whisper ni Ollama.
+3. Haz doble clic en el botón elegido. Se abrirá una ventana con el modo y el progreso. Déjala abierta hasta que termine.
+4. Encontrarás el resultado en `output/final_video.mp4`. Las siguientes ejecuciones sobrescriben ese archivo: renómbralo o cópialo antes si quieres conservarlo. La IA no ve las imágenes y puede equivocarse; revisa el resultado.
 
-La primera prueba puede tardar bastante: Whisper está configurado en CPU con el modelo grande. El archivo final se sobrescribe en cada ejecución: guarda una copia si quieres conservarlo. Si se interrumpe el análisis, vuelve a iniciar el editor; reutilizará el progreso compatible. Si aparece un error, guarda el texto que muestra la ventana para poder revisarlo.
-
+No ejecutes dos botones al mismo tiempo, porque comparten archivos temporales y de salida. Si se interrumpe el análisis de IA, al volver a ejecutarlo se reutilizarán la transcripción y las decisiones compatibles; la exportación vuelve a empezar. La transcripción solo se guarda al completarse. Tras un error o una ejecución sin exportar podría seguir existiendo un resultado antiguo: comprueba la fecha y los mensajes antes de tomarlo como resultado nuevo.
 
 ## Progreso
 
-La ventana muestra un porcentaje independiente para la transcripción, el análisis y la exportación de fragmentos. En la transcripción es una estimación basada en la posición del vídeo y puede avanzar a saltos o quedarse quieta mientras carga el modelo. Al terminar la exportación de fragmentos aún falta unirlos; espera al mensaje de vídeo generado.
+La ventana muestra progreso por fase. La transcripción puede avanzar a saltos o quedarse quieta mientras carga el modelo. En la exportación se muestran el avance y los fragmentos completados; al llegar al 100 % todavía falta unirlos. Espera al mensaje de vídeo generado. Si aparece un error, guarda el texto que muestra la ventana para poder revisarlo.
 
-## GPU NVIDIA
+## Pruebas y tiempos observados
 
-Whisper está configurado para usar la GPU NVIDIA mediante CUDA. Las bibliotecas necesarias están instaladas en `.venv`; se ha probado la transcripción en GPU con un modelo pequeño. El modelo principal sigue siendo `large-v3` y necesita terminar su descarga antes del primer uso. Ollama se ejecuta después de la transcripción. Si la GPU da problemas, puede cambiarse `WHISPER_DEVICE` a `cpu` en `config.py`.
+Una prueba real de aproximadamente cuatro horas en modo solo voz seleccionó unas 2 horas y 22 minutos y tardó alrededor de 1 hora y 1 minuto; se hizo antes de activar la exportación con GPU y los dos fragmentos simultáneos. No se ha vuelto a medir un vídeo largo completo con esas optimizaciones ni con P2.
 
-## Ajustes de corte automático
+En una muestra de ocho fragmentos, la exportación GPU tardó aproximadamente 8,6 segundos uno a uno y 5,4 segundos de dos en dos. Se comprobaron duración, pistas, audio decodificado y fotogramas muestreados. En otra prueba corta de solo codificación, P2 fue más rápido que P4, pero no se compararon su calidad y tamaño en un vídeo completo. Estos tiempos no garantizan la duración de otros trabajos.
 
-El editor analiza ahora bloques de unos 20 segundos, con dos segundos de margen anterior y puntuación mínima 6. Une solo los cortes que se solapan o están separados como máximo medio segundo. La transcripción se limita a la duración real del vídeo. Estos ajustes buscan un montaje más corto, pero la duración y la calidad de los cortes dependen del contenido; revisa siempre el resultado. La prueba automática con `input/video.mp4` pasó de 67 a aproximadamente 32 segundos.
+Los ajustes de calidad variable no fijan los Mbps. Revisa escenas con mucho movimiento y el tamaño del archivo; aumentar el bitrate de un archivo ya comprimido no recupera los detalles que haya perdido.

@@ -34,8 +34,20 @@ Subir la exigencia puede quitar escenas buenas y frases útiles. Si se pierde co
 
 ## Velocidad y opciones anteriores
 
-El modo principal usa Whisper y el modelo local `qwen3:8b`. Al repetir un vídeo puede reutilizar la transcripción y las puntuaciones compatibles; cambiar umbrales o márgenes recalcula los cortes. La primera ejecución tarda más y la exportación también puede durar bastante. Para un vídeo de cuatro horas, prueba antes con un fragmento corto. No se ha comprobado todavía el proceso completo con cuatro horas reales.
+El modo principal usa Whisper y el modelo local `qwen3:8b`. Al repetir un vídeo puede reutilizar la transcripción y las puntuaciones compatibles; cambiar umbrales o márgenes recalcula los cortes. La primera ejecución tarda más y la exportación también puede durar bastante. Se completó una prueba de unas cuatro horas en modo solo voz con la configuración anterior de exportación por CPU. Los tiempos dependen del vídeo y todavía no se ha medido una ejecución completa con GPU, P2 y dos fragmentos simultáneos.
+
+La exportación de todos los botones utiliza por defecto la GPU NVIDIA mediante NVENC (`EXPORTACION_VIDEO = "gpu"` en `config.py`). Usa H.264 con calidad variable (`NVENC_CALIDAD = 20`): no fija los Mbps de YouTube y el tamaño depende del contenido. Una cifra de calidad menor suele conservar más detalle y producir archivos mayores. Revisa las escenas con mucho movimiento. Si la exportación da un error de NVENC o ejecutas el programa en un equipo sin una NVIDIA compatible, cambia `EXPORTACION_VIDEO = "cpu"` en `config.py` y vuelve a ejecutar; la CPU usa libx264. No se cambia automáticamente a CPU si hay un error.
+
+El ajuste de velocidad es `NVENC_PRESET = "p2"`. Para volver al ajuste anterior, cambia ese valor a `"p4"`. En una prueba de codificación de 30 segundos, P2 tardó unos 2,5 segundos frente a 4,2 con P4; esa prueba no incluyó el proceso completo ni estableció diferencias de calidad o tamaño. La velocidad, el tamaño y la calidad pueden variar según el vídeo; compara escenas con mucho movimiento antes de sacar conclusiones.
+
+Para acelerar la exportación, `EXPORTACIONES_SIMULTANEAS = 2` procesa hasta dos fragmentos a la vez y después los une en el orden original. La lectura del vídeo sigue usando la CPU. Si tu equipo va demasiado cargado o da problemas, cambia el valor a `1` para exportar uno a uno. En una muestra de ocho fragmentos se comparó la unión, el audio decodificado y una selección de fotogramas; no es una garantía sobre todos los vídeos. La ganancia depende del vídeo y del equipo; todavía no se ha medido en una grabación completa de cuatro horas.
 
 Se conservan los accesos anteriores para quien quiera comparar: **Iniciar solo voz.bat** elimina pausas detectadas, pero no valora si una conversación es rutinaria; **Iniciar voz e importancia.bat** usa el mismo proceso principal. Para el canal, empieza por **Iniciar editor.bat**. Ambos accesos alternativos también sobrescriben `output/final_video.mp4`.
 
 El botón **Iniciar solo voz.bat** usa sus propios márgenes: `SOLO_VOZ_MARGEN_ANTES = 2.0` y `SOLO_VOZ_MARGEN_DESPUES = 1.0`. Puedes cambiarlos en `config.py` sin alterar los márgenes del editor principal. Las pausas más cortas que los márgenes combinados pueden permanecer completas al unirse los fragmentos.
+
+## Calidad para YouTube
+
+El vídeo largo de la prueba tenía 1920 × 1080, aproximadamente 60 fotogramas por segundo y una tasa media de vídeo de unos 2,7 Mbps. [YouTube recomienda aproximadamente 12 Mbps para subidas SDR a 1080p y 60 fps](https://support.google.com/youtube/answer/1722171?hl=es). Es una recomendación, no un mínimo obligatorio ni un límite máximo. El ajuste de calidad variable actual no garantiza esa cifra: depende del vídeo y del codificador.
+
+Revisa especialmente las escenas con mucho movimiento y el tamaño de las nuevas exportaciones. YouTube volverá a procesar lo que subas. Aumentar el bitrate de un archivo ya comprimido no recupera los detalles que haya perdido: para comparar calidades, vuelve a exportar desde el original. Para vídeos de más de 15 minutos, consulta [los requisitos de YouTube para vídeos largos](https://support.google.com/youtube/answer/71673?hl=es).

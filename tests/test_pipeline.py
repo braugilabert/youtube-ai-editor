@@ -2,6 +2,8 @@ import json
 import os
 import tempfile
 import io
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -216,6 +218,46 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 ffmpeg_tools.render_final_video()
         self.assertFalse(os.path.exists(temp_dir))
+
+    def test_parallel_export_keeps_original_order_when_second_finishes_first(self):
+        started = threading.Event()
+        order = []
+        segments = [{'start': 0, 'end': 1}, {'start': 1, 'end': 2}]
+        def fake_extract(segment, path, progress):
+            if segment['start'] == 0:
+                self.assertTrue(started.wait(3), 'No se inició el segundo fragmento')
+                time.sleep(0.05)
+            else:
+                started.set()
+            order.append(segment['start'])
+            progress.update(1)
+        with patch.object(ffmpeg_tools, 'TEMP_DIR', self.temp.name), \
+             patch.object(ffmpeg_tools, 'EXPORTACIONES_SIMULTANEAS', 2), \
+             patch.object(ffmpeg_tools, 'extract_segment', side_effect=fake_extract):
+            files = ffmpeg_tools.extract_all_segments(segments)
+        self.assertEqual(order, [1, 0])
+        self.assertEqual([os.path.basename(f) for f in files], ['segment_0.mp4', 'segment_1.mp4'])
+
+    def test_parallel_failure_stops_submitting_and_waits_for_running_work(self):
+        second_started = threading.Event()
+        finished = threading.Event()
+        started = []
+        segments = [{'start': i, 'end': i + 1} for i in range(5)]
+        def fake_extract(segment, path, progress):
+            started.append(segment['start'])
+            if segment['start'] == 0:
+                self.assertTrue(second_started.wait(3))
+                raise RuntimeError('fallo de exportación')
+            second_started.set()
+            time.sleep(0.1)
+            finished.set()
+        with patch.object(ffmpeg_tools, 'TEMP_DIR', self.temp.name), \
+             patch.object(ffmpeg_tools, 'EXPORTACIONES_SIMULTANEAS', 2), \
+             patch.object(ffmpeg_tools, 'extract_segment', side_effect=fake_extract):
+            with self.assertRaisesRegex(RuntimeError, 'fallo'):
+                ffmpeg_tools.extract_all_segments(segments)
+        self.assertEqual(set(started), {0, 1})
+        self.assertTrue(finished.is_set())
 
 
 if __name__ == '__main__':
