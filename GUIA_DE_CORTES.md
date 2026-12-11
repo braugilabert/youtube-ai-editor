@@ -42,7 +42,7 @@ El ajuste de velocidad es `NVENC_PRESET = "p2"`. Para volver al ajuste anterior,
 
 Para acelerar la exportación, `EXPORTACIONES_SIMULTANEAS = 2` procesa hasta dos fragmentos a la vez y después los une en el orden original. La lectura del vídeo sigue usando la CPU. Si tu equipo va demasiado cargado o da problemas, cambia el valor a `1` para exportar uno a uno. En una muestra de ocho fragmentos se comparó la unión, el audio decodificado y una selección de fotogramas; no es una garantía sobre todos los vídeos. La ganancia depende del vídeo y del equipo; todavía no se ha medido en una grabación completa de cuatro horas.
 
-Se conservan los accesos anteriores para quien quiera comparar: **Iniciar solo voz.bat** elimina pausas detectadas, pero no valora si una conversación es rutinaria; **Iniciar voz e importancia.bat** usa el mismo proceso principal. Para el canal, empieza por **Iniciar editor.bat**. Ambos accesos alternativos también sobrescriben `output/final_video.mp4`.
+**Iniciar solo voz.bat** elimina pausas detectadas, pero no valora si una conversación es rutinaria. Para combinar voz y valoración con IA, usa **Iniciar editor.bat**, con la configuración predeterminada. Ambos botones sobrescriben `output/final_video.mp4`.
 
 El botón **Iniciar solo voz.bat** usa sus propios márgenes: `SOLO_VOZ_MARGEN_ANTES = 2.0` y `SOLO_VOZ_MARGEN_DESPUES = 1.0`. Puedes cambiarlos en `config.py` sin alterar los márgenes del editor principal. Las pausas más cortas que los márgenes combinados pueden permanecer completas al unirse los fragmentos.
 

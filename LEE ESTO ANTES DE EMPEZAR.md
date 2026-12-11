@@ -10,10 +10,6 @@ Quita pausas donde no detecta voz. Con la configuración actual conserva **2 seg
 
 Con la configuración actual combina detección de voz y análisis de la transcripción con IA: intenta quitar pausas largas y partes de poco interés, y conserva más contexto en momentos destacados. Tarda más porque usa Whisper y Qwen. La IA no ve las imágenes y puede equivocarse; revisa el resultado. Si cambias `MODO_EDICION` en `config.py`, este botón seguirá el modo que hayas seleccionado.
 
-### Iniciar voz e importancia.bat — igual que el principal ahora
-
-Ejecuta directamente el modo de voz y valoración con IA. **Con los ajustes actuales hace lo mismo que Iniciar editor.bat**. Este botón conserva ese modo aunque cambies `MODO_EDICION`.
-
 ## Para procesar tu vídeo
 
 1. Copia el vídeo a `input` y llama a la copia `video.mp4`. Guarda el original en otro lugar.

@@ -6,13 +6,13 @@ Este archivo resume la preparación realizada en este equipo. Para elegir botón
 
 - Se instaló Python 3.12 y se creó el entorno local `.venv`, con las dependencias del editor y FFmpeg. Los botones utilizan ese entorno automáticamente; no hace falta activarlo a mano. La carpeta se conserva en el ordenador y Git la ignora.
 - Se descargaron `qwen3:8b` para Ollama y `large-v3` para Whisper. Whisper está configurado para usar CUDA en la GPU NVIDIA; se comprobó la transcripción con el modelo grande en un vídeo corto.
-- Se prepararon los botones `Iniciar editor.bat`, `Iniciar solo voz.bat` e `Iniciar voz e importancia.bat`. La guía inicial explica sus diferencias y qué archivo produce cada uno.
+- Se prepararon los botones `Iniciar editor.bat` e `Iniciar solo voz.bat`. El acceso duplicado de voz e importancia se integró en el botón principal. La guía inicial explica sus diferencias y qué archivo produce cada uno.
 - La exportación usa por defecto NVIDIA NVENC para codificar H.264, calidad variable `20`, preset rápido `p2` y hasta dos fragmentos simultáneos. La CPU sigue leyendo el vídeo; el audio se codifica en AAC. Se puede volver a la CPU, al preset `p4` o a un solo fragmento desde `config.py`.
 
 ## Cómo usarlo
 
 1. Copia un vídeo con voz a la carpeta `input` y llama a la copia `video.mp4`. Conserva el original en otro lugar.
-2. Si vas a usar el editor principal o voz e importancia, comprueba que Ollama está abierto. El botón solo voz no utiliza Whisper ni Ollama.
+2. Si vas a usar el editor principal con la configuración actual, comprueba que Ollama está abierto. El botón solo voz no utiliza Whisper ni Ollama.
 3. Haz doble clic en el botón elegido. Se abrirá una ventana con el modo y el progreso. Déjala abierta hasta que termine.
 4. Encontrarás el resultado en `output/final_video.mp4`. Las siguientes ejecuciones sobrescriben ese archivo: renómbralo o cópialo antes si quieres conservarlo. La IA no ve las imágenes y puede equivocarse; revisa el resultado.
 

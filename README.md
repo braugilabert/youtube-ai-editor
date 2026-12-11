@@ -43,7 +43,7 @@ Primero se ejecuta Whisper y después Qwen analiza la transcripción; no se tran
 
 ## Uso
 
-Para empezar en Windows, consulta [Lee esto antes de empezar](LEE%20ESTO%20ANTES%20DE%20EMPEZAR.md). [La guía de cortes](GUIA_DE_CORTES.md) explica los botones, sus márgenes y cómo ajustar la intensidad. Con la configuración actual, `Iniciar editor.bat` e `Iniciar voz e importancia.bat` usan voz y valoración con IA; `Iniciar solo voz.bat` elimina pausas detectadas y no valora el contenido.
+Para empezar en Windows, consulta [Lee esto antes de empezar](LEE%20ESTO%20ANTES%20DE%20EMPEZAR.md). [La guía de cortes](GUIA_DE_CORTES.md) explica los botones, sus márgenes y cómo ajustar la intensidad. Con la configuración actual, `Iniciar editor.bat` combina voz y valoración con IA; `Iniciar solo voz.bat` elimina pausas detectadas y no valora el contenido.
 
 1. Coloca el vídeo en `input/video.mp4`, o cambia `VIDEO_FILE` en `config.py`.
 2. Asegúrate de que Ollama está funcionando y que el modelo elegido está descargado.
