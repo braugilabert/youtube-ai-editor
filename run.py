@@ -59,7 +59,8 @@ def main():
     if args.modo in ('ia', 'importancia'):
         stage('TRANSCRIPCION', lambda: transcribe_video(restart=args.reiniciar))
         stage('CREACION DE BLOQUES', create_chunks)
-        stage('ANALISIS IA', lambda: run_analysis(restart=args.reiniciar))
+        stage('ANALISIS IA', lambda: run_analysis(restart=args.reiniciar,
+                                                  create_preview=args.modo == 'ia'))
     if args.modo == 'importancia':
         from modules.importance_cuts import build_importance_cuts
         stage('CORTES POR IMPORTANCIA', lambda: build_importance_cuts(voice_segments))

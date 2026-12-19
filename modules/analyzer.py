@@ -72,7 +72,7 @@ def save_json(path, data):
         )
 
 
-def run_analysis(restart=False):
+def run_analysis(restart=False, create_preview=True):
     print("\n==================================================\nANALISIS IA\n==================================================\n")
     chunks = read_json(CHUNKS_FILE)
     if not isinstance(chunks, list):
@@ -118,11 +118,15 @@ def run_analysis(restart=False):
             write_json(checkpoint_path, {"signature": signature, "decisions": decisions})
             progress.update(len(batch))
 
+    write_json(DECISIONS_FILE, decisions)
+    if not create_preview:
+        print(f'[INFO] Bloques analizados por IA: {len(decisions)}')
+        return decisions
+
     kept_segments = [{"start": max(0, result["start"] - PRE_ROLL_SECONDS),
                       "end": result["end"] + POST_ROLL_SECONDS}
                      for result in decisions if result["keep"] and result["score"] >= MIN_SCORE]
     merged_segments = merge_segments(kept_segments)
-    write_json(DECISIONS_FILE, decisions)
     write_json(SEGMENTS_FILE, merged_segments)
     print(f"[INFO] Segmentos seleccionados: {len(merged_segments)}")
     return merged_segments

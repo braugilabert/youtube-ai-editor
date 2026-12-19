@@ -7,6 +7,53 @@ from config import (VIDEO_FILE, DECISIONS_FILE, SEGMENTS_FILE, IMPORTANCIA_MINIM
 from modules.checkpoint import read_json, write_json
 
 
+def _union(intervals):
+    merged = []
+    for item in sorted(intervals, key=lambda x: x['start']):
+        if item['end'] <= item['start']:
+            continue
+        if merged and item['start'] <= merged[-1]['end']:
+            merged[-1]['end'] = max(merged[-1]['end'], item['end'])
+        else:
+            merged.append({'start': item['start'], 'end': item['end']})
+    return merged
+
+
+def _difference_seconds(first, second):
+    """Duración de la unión de first que no aparece en la unión de second."""
+    a, b = _union(first), _union(second)
+    total = 0.0
+    index = 0
+    for interval in a:
+        cursor, end = interval['start'], interval['end']
+        while index < len(b) and b[index]['end'] <= cursor:
+            index += 1
+        j = index
+        while j < len(b) and b[j]['start'] < end:
+            if b[j]['start'] > cursor:
+                total += min(end, b[j]['start']) - cursor
+            cursor = max(cursor, b[j]['end'])
+            if cursor >= end:
+                break
+            j += 1
+        if cursor < end:
+            total += end - cursor
+    return total
+
+
+def importance_summary(voice, final):
+    """Compare against detected voice plus its margins, not against raw speech."""
+    voice_time = sum(s['end'] - s['start'] for s in _union(voice))
+    final_time = sum(s['end'] - s['start'] for s in _union(final))
+    return {'voice': voice_time, 'removed': _difference_seconds(voice, final),
+            'added': _difference_seconds(final, voice), 'final': final_time}
+
+
+def _duration(seconds):
+    seconds = int(round(seconds))
+    return f'{seconds // 3600:02}:{seconds % 3600 // 60:02}:{seconds % 60:02}'
+
+
 def select_importance_cuts(voice, decisions, duration):
     if not 0 <= IMPORTANCIA_MINIMA <= IMPORTANCIA_ALTA <= 10:
         raise ValueError('Revisa los umbrales de importancia en config.py.')
@@ -55,5 +102,13 @@ def build_importance_cuts(voice):
     if not segments:
         raise ValueError('Ningún fragmento ha alcanzado la importancia mínima; baja IMPORTANCIA_MINIMA.')
     write_json(SEGMENTS_FILE, segments)
-    print(f'[INFO] Fragmentos seleccionados: {len(segments)}')
+    summary = importance_summary(voice, segments)
+    delta = summary['final'] - summary['voice']
+    print('\n[RESUMEN DE CORTES]')
+    print(f"Selección inicial por voz, con márgenes: {_duration(summary['voice'])}")
+    print(f"Quitado de esa selección tras valorar la importancia: {_duration(summary['removed'])}")
+    print(f"Contexto añadido fuera de esa selección: {_duration(summary['added'])}")
+    print(f"Diferencia neta: {'+' if delta >= 0 else '-'}{_duration(abs(delta))}")
+    print(f"Selección final: {_duration(summary['final'])} en {len(segments)} fragmentos")
+    print('[INFO] La selección inicial incluye márgenes y no equivale solo a voz hablada.')
     return segments

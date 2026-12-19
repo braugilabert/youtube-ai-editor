@@ -67,5 +67,5 @@ def detect_voice(margen_antes=None, margen_despues=None):
     if not segments:
         raise ValueError('No se detectó voz. Comprueba el audio o ajusta VOZ_SENSIBILIDAD.')
     write_json(SEGMENTS_FILE, segments)
-    print(f'[INFO] Fragmentos con voz: {len(segments)}')
+    print(f'[INFO] Fragmentos iniciales con voz y margen: {len(segments)}')
     return segments

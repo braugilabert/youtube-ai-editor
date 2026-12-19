@@ -32,29 +32,29 @@ WHISPER_DEVICE = "cuda"
 # Exportación de vídeo: "gpu" usa NVIDIA NVENC; "cpu" usa libx264.
 EXPORTACION_VIDEO = "gpu"
 # Calidad NVENC de 0 a 51: un número menor conserva más detalle y ocupa más.
-NVENC_CALIDAD = 20
+NVENC_CALIDAD = 18
 # Velocidad de NVENC: p2 es más rápido; p4 ofrece otro equilibrio de compresión.
 NVENC_PRESET = "p2"
-# Exporta hasta dos fragmentos simultáneos; usa 1 para volver al modo anterior.
-EXPORTACIONES_SIMULTANEAS = 2
+# Exporta de 1 a 6 fragmentos a la vez; 4 es el valor predeterminado.
+EXPORTACIONES_SIMULTANEAS = 4
 
 # Modo predeterminado: "ia", "voz" o "importancia".
 MODO_EDICION = "importancia"
 # Detección de voz: ajustes generales utilizados por el editor principal.
 VOZ_PAUSA_MINIMA = 0.8
-VOZ_MARGEN_ANTES = 1.0
-VOZ_MARGEN_DESPUES = 0.25
+VOZ_MARGEN_ANTES = 0.5
+VOZ_MARGEN_DESPUES = 0.5
 VOZ_SENSIBILIDAD = 0.5
 
 # Márgenes específicos del botón «Iniciar solo voz.bat».
 SOLO_VOZ_MARGEN_ANTES = 2.0
 SOLO_VOZ_MARGEN_DESPUES = 1.0
 
-# Conservar voz con nota 4 o más; en los momentos importantes, añadir contexto.
-IMPORTANCIA_MINIMA = 4
+# Conservar voz con nota 5 o más; en los momentos importantes, añadir contexto.
+IMPORTANCIA_MINIMA = 5
 IMPORTANCIA_ALTA = 7
-IMPORTANCIA_CONTEXTO_ANTES = 3.0
-IMPORTANCIA_CONTEXTO_DESPUES = 1.0
+IMPORTANCIA_CONTEXTO_ANTES = 1.0
+IMPORTANCIA_CONTEXTO_DESPUES = 0.5
 
 # El modelo debe puntuar al menos esto
 # para que el segmento se conserve.
@@ -66,7 +66,7 @@ PRE_ROLL_SECONDS = 2
 POST_ROLL_SECONDS = 1
 
 # Objetivo final aproximado
-TARGET_DURATION_MINUTES = 50
+TARGET_DURATION_MINUTES = 45
 
 # Deteccion de silencios
 MIN_SILENCE_DURATION = 2

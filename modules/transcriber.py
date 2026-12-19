@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import math
 import av
 from tqdm import tqdm
 
@@ -43,7 +44,7 @@ def video_identity():
 
 
 def limit_transcript_to_video(transcript):
-    """Discard timestamps outside the actual video stream and clip the tail."""
+    """Valida los tiempos y solo corrige pequeños excesos de redondeo al final."""
     with av.open(VIDEO_FILE) as container:
         video = next((stream for stream in container.streams if stream.type == 'video'), None)
         if video and video.duration is not None:
@@ -52,16 +53,50 @@ def limit_transcript_to_video(transcript):
             duration = container.duration / av.time_base
         else:
             raise ValueError('No se pudo determinar la duración del vídeo.')
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError('La duración del vídeo no es válida.')
     result = []
-    for segment in transcript:
-        if segment['start'] >= duration:
+    adjusted = 0
+    previous_start = None
+    tolerance = 1.0  # Some decoders can report a small overhang at the video end.
+    for index, segment in enumerate(transcript, start=1):
+        start = end = None
+        try:
+            start, end = segment['start'], segment['end']
+            if (isinstance(start, bool) or isinstance(end, bool)
+                    or not isinstance(start, (int, float)) or not isinstance(end, (int, float))
+                    or not math.isfinite(start) or not math.isfinite(end) or end <= start):
+                raise ValueError('inicio o fin inválido')
+            if start < -0.05:
+                raise ValueError('inicio negativo')
+            if previous_start is not None and start < previous_start - 0.02:
+                raise ValueError('fragmentos fuera de orden')
+            if start > duration + tolerance or end > duration + tolerance:
+                raise ValueError('marca de tiempo muy posterior al final del vídeo')
+        except (KeyError, TypeError, ValueError) as error:
+            def label(value):
+                if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                    return f'{value:.2f}'
+                return 'no válido'
+            raise ValueError(
+                f'Tiempos de transcripción sospechosos en el fragmento {index}: {error}. '
+                f'Inicio {label(start)} s, fin {label(end)} s; vídeo {duration:.2f} s. '
+                'Se ha detenido el proceso para evitar cortes incorrectos; revisa la transcripción '
+                'y la duración del vídeo antes de reintentar.'
+            ) from error
+        previous_start = start
+        if start >= duration:
+            adjusted += 1
             continue
         segment = dict(segment)
-        segment['end'] = min(segment['end'], duration)
+        segment['start'] = max(0, start)
+        segment['end'] = min(end, duration)
+        if segment['start'] != start or segment['end'] != end:
+            adjusted += 1
         if segment['end'] > segment['start']:
             result.append(segment)
-    if len(result) != len(transcript) or any(a['end'] != b['end'] for a, b in zip(result, transcript)):
-        print('[AVISO] Se han limitado los tiempos de la transcripción al final real del vídeo.')
+    if adjusted:
+        print(f'[AVISO] Se han ajustado {adjusted} fragmentos con pequeñas diferencias en los límites del vídeo.')
     return result
 
 

@@ -1,12 +1,15 @@
 import json
 import re
+import os
+from datetime import datetime
 import requests
 
 from config import (
     OLLAMA_MODEL,
     OLLAMA_THINK,
     OLLAMA_URL,
-    OLLAMA_CONTEXT
+    OLLAMA_CONTEXT,
+    DECISIONS_FILE
 )
 
 
@@ -129,6 +132,19 @@ def call_ollama(prompt):
     return response.json()
 
 
+def _record_batch_warning(reason, chunks):
+    """Guarda solo diagnóstico técnico y tiempos, nunca el texto del vídeo."""
+    path = os.path.join(os.path.dirname(os.path.abspath(DECISIONS_FILE)), 'avisos_ia.log')
+    label = f"{chunks[0]['start']:.2f}–{chunks[-1]['end']:.2f} s"
+    line = f'{datetime.now().isoformat(timespec="seconds")} | lote {label} | {reason}'
+    print(f'[AVISO] Lote {label}: {reason}. Se revisará cada bloque por separado.')
+    try:
+        with open(path, 'a', encoding='utf-8') as stream:
+            stream.write(line + '\n')
+    except OSError:
+        print('[AVISO] No se pudo guardar el diagnóstico en analysis/avisos_ia.log.')
+
+
 def analyze_batch(chunks):
     """Puntúa varios bloques en una petición; comprueba que no falta ninguno."""
     if len(chunks) == 1:
@@ -143,21 +159,40 @@ def analyze_batch(chunks):
     try:
         response = call_ollama(prompt)
         results = extract_json(response['response'])['resultados']
-        if not isinstance(results, list) or len(results) != len(chunks):
-            raise ValueError('Número incorrecto de resultados')
+        if not isinstance(results, list):
+            raise ValueError('el campo resultados no es una lista')
+        if len(results) != len(chunks):
+            raise ValueError(f'número incorrecto de resultados: {len(results)} de {len(chunks)} esperados')
         indexed = {}
         for result in results:
+            if not isinstance(result, dict):
+                raise ValueError('una entrada no es un objeto')
             i = result['id']
             score, keep, reason = result['score'], result['keep'], result['reason']
-            if (isinstance(i, bool) or not isinstance(i, int) or i not in range(len(chunks))
-                    or i in indexed or isinstance(score, bool) or not isinstance(score, (int, float))
-                    or not 0 <= score <= 10 or not isinstance(keep, bool) or not isinstance(reason, str)):
-                raise ValueError('Resultado de lote inválido')
+            if isinstance(i, bool) or not isinstance(i, int) or i not in range(len(chunks)):
+                raise ValueError('identificador de bloque inválido')
+            if i in indexed:
+                raise ValueError('identificador de bloque repetido')
+            if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 10:
+                raise ValueError('puntuación inválida')
+            if not isinstance(keep, bool):
+                raise ValueError('keep no es verdadero o falso')
+            if not isinstance(reason, str):
+                raise ValueError('motivo no es texto')
             indexed[i] = {'start': chunks[i]['start'], 'end': chunks[i]['end'],
                           'score': score, 'keep': keep, 'reason': reason}
         return [indexed[i] for i in range(len(chunks))]
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
-        print('[AVISO] Respuesta de lote inválida; se revisará cada bloque por separado.')
+    except (KeyError, TypeError, ValueError) as error:
+        if isinstance(error, json.JSONDecodeError):
+            reason = f'JSON inválido en línea {error.lineno}, columna {error.colno}'
+        elif isinstance(error, KeyError):
+            field = error.args[0] if error.args and error.args[0] in ('response', 'resultados', 'id', 'score', 'keep', 'reason') else None
+            reason = f'falta el campo obligatorio {field}' if field else 'falta un campo obligatorio en la respuesta'
+        elif isinstance(error, TypeError):
+            reason = 'la respuesta tiene un tipo de dato inesperado'
+        else:
+            reason = str(error)
+        _record_batch_warning(reason, chunks)
         return [analyze_chunk(chunk) for chunk in chunks]
     except requests.RequestException as error:
         raise RuntimeError(f'No se pudo analizar el lote: {error}') from error

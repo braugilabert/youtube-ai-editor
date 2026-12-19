@@ -18,9 +18,9 @@ Con la configuración actual combina detección de voz y análisis de la transcr
 
 Para un vídeo de cuatro horas, conecta el portátil a la corriente, evita la suspensión y asegúrate de tener bastante espacio para los fragmentos temporales y el vídeo final. El tiempo depende de los cortes y del equipo; el modo con IA suele tardar más. No ejecutes dos botones a la vez sobre el mismo vídeo porque comparten archivos de progreso y salida.
 
-En una prueba real de aproximadamente cuatro horas, el modo solo voz seleccionó unas 2 horas y 22 minutos y tardó alrededor de 1 hora y 1 minuto en total. Aquella exportación usó la configuración anterior de CPU y un fragmento a la vez: las optimizaciones posteriores de GPU y dos fragmentos simultáneos se han comprobado en muestras cortas, pero no todavía en una grabación larga completa. No se puede garantizar el tiempo de otro vídeo.
+En una prueba real de aproximadamente cuatro horas, el modo solo voz seleccionó unas 2 horas y 22 minutos y tardó alrededor de 1 hora y 1 minuto en total. Aquella exportación usó la configuración anterior de CPU y un fragmento a la vez: las optimizaciones posteriores de GPU y varios fragmentos simultáneos se han comprobado en muestras cortas, pero no todavía en una grabación larga completa. No se puede garantizar el tiempo de otro vídeo.
 
-Ambos botones exportan con la GPU NVIDIA, ajuste NVENC `p2` y hasta dos fragmentos a la vez; el vídeo se lee con la CPU. El ajuste prioriza la velocidad: revisa la calidad y el tamaño del próximo resultado. Puedes volver a `p4`, a un solo fragmento o a la exportación con CPU desde `config.py`; la guía de cortes explica cómo.
+Ambos botones exportan con la GPU NVIDIA, ajuste NVENC `p2` y hasta cuatro fragmentos a la vez; el vídeo se lee con la CPU. El ajuste prioriza la velocidad: revisa la calidad y el tamaño del próximo resultado. Puedes volver a `p4`, a un solo fragmento o a la exportación con CPU desde `config.py`; también puedes probar hasta seis fragmentos a la vez. La guía de cortes explica cómo.
 
 La carpeta `.venv` guarda las herramientas del editor en tu ordenador. No necesitas abrirla ni activarla: los botones la usan automáticamente. No la borres; está excluida del repositorio mediante `.gitignore`.
 

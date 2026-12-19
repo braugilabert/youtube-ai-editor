@@ -7,7 +7,7 @@ Este archivo resume la preparación realizada en este equipo. Para elegir botón
 - Se instaló Python 3.12 y se creó el entorno local `.venv`, con las dependencias del editor y FFmpeg. Los botones utilizan ese entorno automáticamente; no hace falta activarlo a mano. La carpeta se conserva en el ordenador y Git la ignora.
 - Se descargaron `qwen3:8b` para Ollama y `large-v3` para Whisper. Whisper está configurado para usar CUDA en la GPU NVIDIA; se comprobó la transcripción con el modelo grande en un vídeo corto.
 - Se prepararon los botones `Iniciar editor.bat` e `Iniciar solo voz.bat`. El acceso duplicado de voz e importancia se integró en el botón principal. La guía inicial explica sus diferencias y qué archivo produce cada uno.
-- La exportación usa por defecto NVIDIA NVENC para codificar H.264, calidad variable `20`, preset rápido `p2` y hasta dos fragmentos simultáneos. La CPU sigue leyendo el vídeo; el audio se codifica en AAC. Se puede volver a la CPU, al preset `p4` o a un solo fragmento desde `config.py`.
+- La exportación usa por defecto NVIDIA NVENC para codificar H.264, calidad variable `20`, preset rápido `p2` y hasta cuatro fragmentos simultáneos. La CPU sigue leyendo el vídeo; el audio se codifica en AAC. Se puede volver a la CPU, al preset `p4` o a un solo fragmento desde `config.py`. También se puede probar hasta 6 con `EXPORTACIONES_SIMULTANEAS`; aumentar el valor puede cargar más el equipo.
 
 ## Cómo usarlo
 
@@ -24,7 +24,7 @@ La ventana muestra progreso por fase. La transcripción puede avanzar a saltos o
 
 ## Pruebas y tiempos observados
 
-Una prueba real de aproximadamente cuatro horas en modo solo voz seleccionó unas 2 horas y 22 minutos y tardó alrededor de 1 hora y 1 minuto; se hizo antes de activar la exportación con GPU y los dos fragmentos simultáneos. No se ha vuelto a medir un vídeo largo completo con esas optimizaciones ni con P2.
+Una prueba real de aproximadamente cuatro horas en modo solo voz seleccionó unas 2 horas y 22 minutos y tardó alrededor de 1 hora y 1 minuto; se hizo antes de activar la exportación con GPU y varios fragmentos simultáneos. No se ha vuelto a medir un vídeo largo completo con esas optimizaciones ni con P2.
 
 En una muestra de ocho fragmentos, la exportación GPU tardó aproximadamente 8,6 segundos uno a uno y 5,4 segundos de dos en dos. Se comprobaron duración, pistas, audio decodificado y fotogramas muestreados. En otra prueba corta de solo codificación, P2 fue más rápido que P4, pero no se compararon su calidad y tamaño en un vídeo completo. Estos tiempos no garantizan la duración de otros trabajos.
 

@@ -67,7 +67,7 @@ python run.py --sin-render
 
 Para exportar después, ejecuta `python run.py`; reutilizará el trabajo compatible. Para repetir transcripción y análisis desde cero, usa `python run.py --reiniciar`. No ejecutes dos procesos sobre las mismas rutas simultáneamente. La comprobación de identidad del vídeo usa su ruta, tamaño y fecha, no una huella de todo el contenido; usa `--reiniciar` si has sustituido el archivo conservando esos datos. Un archivo final de una ejecución anterior puede seguir existiendo tras un fallo o después de `--sin-render`.
 
-Se muestra el tiempo de cada etapa y una estimación durante el análisis. La duración seleccionada es aproximada; en el modo editorial `ia` puede incluir margen más allá del final del vídeo. La exportación todavía comienza de nuevo si se interrumpe.
+Se muestra el tiempo de cada etapa y una estimación durante el análisis. En el modo principal, un resumen compara selección de voz con márgenes, tiempo retirado, contexto añadido y duración final aproximada. Durante la exportación se usan las duraciones previstas para unir los fragmentos; el audio se guarda temporalmente sin comprimir y se codifica una vez al final, con progreso independiente. El espacio temporal y el tiempo de unión pueden aumentar. La duración seleccionada es aproximada; en el modo editorial `ia` puede incluir margen más allá del final del vídeo. La exportación todavía comienza de nuevo si se interrumpe.
 
 Los archivos intermedios permiten revisar las decisiones:
 
@@ -77,13 +77,14 @@ Los archivos intermedios permiten revisar las decisiones:
 | `analysis/chunks.json` | Bloques enviados al modelo. |
 | `analysis/decisions.json` | Puntuación, decisión y motivo de cada bloque. |
 | `analysis/segments.json` | Intervalos seleccionados para el montaje. |
+| `analysis/avisos_ia.log` | Historial de nuevos avisos técnicos de lotes, sin la transcripción. |
 
 ## Configuración
 
 Edita `config.py` antes de ejecutar:
 
 - `EXPORTACION_VIDEO`: `"gpu"` usa el codificador H.264 NVENC de NVIDIA; `"cpu"` usa libx264. `NVENC_CALIDAD` controla la calidad variable de NVENC: valores menores normalmente dan más calidad y archivos más grandes. No establece un bitrate fijo. `NVENC_PRESET = "p2"` prioriza la velocidad; `"p4"` recupera el ajuste anterior.
-- `EXPORTACIONES_SIMULTANEAS`: `2` exporta hasta dos fragmentos a la vez; `1` los procesa uno a uno. El resultado se une siempre en el orden original.
+- `EXPORTACIONES_SIMULTANEAS`: `4` exporta hasta cuatro fragmentos a la vez; admite valores enteros de `1` a `6`. Puedes probar `6` para reducir algo más el tiempo si tu equipo lo soporta; `1` reduce la carga. El resultado se une en el orden original.
 
 - `VIDEO_FILE` y `OUTPUT_VIDEO`: rutas de entrada y salida.
 - `WHISPER_MODEL`: modelo de transcripción.
@@ -123,7 +124,7 @@ Las siguientes mejoras útiles serían cortes por frase, revisión manual antes 
 
 ## Pruebas
 
-Las pruebas simulan las respuestas de Ollama y no requieren modelos ni vídeos. Instala primero las dependencias y ejecuta:
+Las pruebas simulan las respuestas de Ollama y no requieren modelos ni vídeos del usuario. Una prueba de integración genera un vídeo sintético y necesita FFmpeg con el codificador libx264; se omite si no se encuentra FFmpeg. Instala primero las dependencias y ejecuta:
 
 ```bash
 python -m unittest discover -s tests -v
