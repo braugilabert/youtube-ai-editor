@@ -2,6 +2,10 @@
 
 Una herramienta local para convertir grabaciones largas en un primer montaje más corto para YouTube. La idea es quitar parte de lo que sobra —pausas largas, esperas, conversaciones rutinarias o fragmentos poco interesantes— y conservar lo que aporta a la historia.
 
+**Ejemplo al iniciar el editor desde `Iniciar editor.bat`:**
+
+![YouTube AI Editor ejecutándose desde el botón Iniciar editor.bat](assets/readme-preview.png)
+
 **Es un primer corte automático, no un sustituto de la revisión humana.** La IA solo lee la transcripción: puede perder una escena importante sin voz, conservar una pausa dentro de un bloque o descartar algo que tenía sentido en el contexto. Revisa siempre el resultado antes de publicarlo y conserva el vídeo original.
 
 ## Cómo funciona
