@@ -50,7 +50,7 @@ Para acelerar la exportación, `EXPORTACIONES_SIMULTANEAS = 4` procesa hasta cua
 
 La unión usa la duración prevista de cada corte, conserva el audio temporal sin comprimir y lo codifica a AAC una sola vez al final. Esto reduce la diferencia acumulada entre cortes y duración exportada en las pruebas, pero necesita más espacio temporal y añade trabajo durante «Unión y audio». Esa fase muestra su propio progreso. Se ha probado con muchos cortes sintéticos y una muestra real, no con todos los fragmentos de un vídeo largo.
 
-**Iniciar solo voz.bat** elimina pausas detectadas, pero no valora si una conversación es rutinaria. Para combinar voz y valoración con IA, usa **Iniciar editor.bat**, con la configuración predeterminada. Ambos botones sobrescriben `output/final_video.mp4`.
+**Iniciar solo voz.bat** elimina pausas detectadas, pero no valora si una conversación es rutinaria. Para combinar voz y valoración con IA, usa **Iniciar editor.bat**, con la configuración predeterminada. Ambos botones sobrescriben `output/final_video.mp4` y generan propuestas en `output/final_video.youtube.md`. En solo voz, la transcripción para estas propuestas ocurre después de exportar y añade tiempo; puedes desactivarla con `METADATOS_YOUTUBE = False` en `config.py`.
 
 El botón **Iniciar solo voz.bat** usa sus propios márgenes: `SOLO_VOZ_MARGEN_ANTES = 2.0` y `SOLO_VOZ_MARGEN_DESPUES = 1.0`. Puedes cambiarlos en `config.py` sin alterar los márgenes del editor principal. Las pausas más cortas que los márgenes combinados pueden permanecer completas al unirse los fragmentos.
 

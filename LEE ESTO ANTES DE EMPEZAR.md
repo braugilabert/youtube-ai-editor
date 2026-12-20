@@ -4,7 +4,7 @@
 
 ### Iniciar solo voz.bat — el más rápido
 
-Quita pausas donde no detecta voz. Con la configuración actual conserva **2 segundos antes y 1 segundo después** de cada intervención detectada. No transcribe ni decide si una conversación o jugada es interesante. Puede detectar también voces del juego u otras personas. Úsalo si quieres recortar pausas rápidamente.
+Quita pausas donde no detecta voz. Con la configuración actual conserva **2 segundos antes y 1 segundo después** de cada intervención detectada. Para elegir los cortes no transcribe ni decide si una conversación o jugada es interesante. Puede detectar también voces del juego u otras personas. Después de exportar, transcribe para preparar las propuestas de YouTube; esta etapa añade tiempo y se puede desactivar con `METADATOS_YOUTUBE = False` en `config.py`.
 
 ### Iniciar editor.bat — opción principal para el canal
 
@@ -14,7 +14,11 @@ Con la configuración actual combina detección de voz y análisis de la transcr
 
 1. Copia el vídeo a `input` y llama a la copia `video.mp4`. Guarda el original en otro lugar.
 2. Elige **un solo botón** y deja la ventana abierta hasta que termine. La ventana indica qué modo está usando.
-3. Encuentra el resultado en `output/final_video.mp4` y revísalo. Cada ejecución sobrescribe ese archivo: guarda una copia antes de ejecutar otra.
+3. Encuentra el resultado en `output/final_video.mp4` y revísalo. En `output/final_video.youtube.md` encontrarás propuestas de títulos, descripción, capítulos, hashtags y palabras clave. Revisa y edita el texto y las marcas antes de usarlos. Cada ejecución puede sobrescribir ambos archivos: guarda una copia antes de ejecutar otra.
+
+Si aparece un aviso de que fallaron las propuestas, el vídeo exportado sigue disponible; un archivo de propuestas antiguo puede pertenecer a otra ejecución. La IA usa muestras de la voz conservada y no ve las imágenes. Los capítulos son aproximados y deben revisarse.
+
+Para repetir solo las propuestas sin volver a crear el vídeo, usa **Regenerar propuestas YouTube.bat**. Conserva el vídeo original, el montaje y los cortes tal como estaban al exportar: el botón comprueba que correspondan entre sí. Para montajes creados antes de esta mejora, tendrás que ejecutar el editor completo una vez para que guarde esa comprobación.
 
 Para un vídeo de cuatro horas, conecta el portátil a la corriente, evita la suspensión y asegúrate de tener bastante espacio para los fragmentos temporales y el vídeo final. El tiempo depende de los cortes y del equipo; el modo con IA suele tardar más. No ejecutes dos botones a la vez sobre el mismo vídeo porque comparten archivos de progreso y salida.
 

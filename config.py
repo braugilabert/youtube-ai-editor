@@ -83,3 +83,7 @@ DECISIONS_FILE = "analysis/decisions.json"
 SEGMENTS_FILE = "analysis/segments.json"
 
 OUTPUT_VIDEO = "output/final_video.mp4"
+
+# Crea propuestas para YouTube después de exportar. En solo voz requiere
+# transcripción y Ollama; cambia a False para mantener ese modo más rápido.
+METADATOS_YOUTUBE = True

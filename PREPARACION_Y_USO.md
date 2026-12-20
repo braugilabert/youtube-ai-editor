@@ -12,7 +12,7 @@ Este archivo resume la preparación realizada en este equipo. Para elegir botón
 ## Cómo usarlo
 
 1. Copia un vídeo con voz a la carpeta `input` y llama a la copia `video.mp4`. Conserva el original en otro lugar.
-2. Si vas a usar el editor principal con la configuración actual, comprueba que Ollama está abierto. El botón solo voz no utiliza Whisper ni Ollama.
+2. Comprueba que Ollama está abierto. El botón solo voz no utiliza Whisper ni Ollama para elegir cortes, pero sí para generar las propuestas de YouTube después de exportar. Para omitir esas propuestas, cambia `METADATOS_YOUTUBE` a `False` en `config.py`.
 3. Haz doble clic en el botón elegido. Se abrirá una ventana con el modo y el progreso. Déjala abierta hasta que termine.
 4. Encontrarás el resultado en `output/final_video.mp4`. Las siguientes ejecuciones sobrescriben ese archivo: renómbralo o cópialo antes si quieres conservarlo. La IA no ve las imágenes y puede equivocarse; revisa el resultado.
 

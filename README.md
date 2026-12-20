@@ -12,7 +12,7 @@ Una herramienta local para convertir grabaciones largas en un primer montaje má
 4. Se combinan los tramos de voz con las puntuaciones: se recortan pausas largas y los bloques considerados poco interesantes, y se añade más contexto a los destacados. Los márgenes solapados se unen.
 5. **FFmpeg** recorta y une esos intervalos en un vídeo final.
 
-El análisis de IA se hace localmente, sin API de pago. La primera descarga de modelos y dependencias sí necesita conexión a internet. Qwen no ve las imágenes ni escucha el audio directamente. El modo «solo voz» utiliza detección de voz y no necesita Whisper ni Ollama.
+El análisis de IA se hace localmente, sin API de pago. La primera descarga de modelos y dependencias sí necesita conexión a internet. Qwen no ve las imágenes ni escucha el audio directamente. El modo «solo voz» selecciona los cortes sin Whisper ni Ollama, pero por defecto los utiliza después del renderizado para preparar las propuestas de YouTube.
 
 ## Requisitos e instalación
 
@@ -55,6 +55,14 @@ python run.py
 
 Encontrarás el montaje en `output/final_video.mp4`. Cada ejecución sobrescribe los archivos de salida con los mismos nombres. Si el análisis falla, el proceso se detiene. Al volver a ejecutar, reutiliza la transcripción y las decisiones guardadas cuando corresponden al mismo vídeo y configuración. La transcripción solo se guarda al completarse; si se interrumpe a mitad, hay que repetirla.
 
+Al terminar, `output/final_video.youtube.md` contiene títulos, descripción corta, capítulos, hashtags y palabras clave editables. Se generan localmente con el mismo modelo de Ollama a partir de muestras de la transcripción conservada; revisa el contenido y las marcas antes de publicarlo. Los archivos `output/final_video.timeline.json` y `output/final_video.transcript.json` permiten consultar el mapa de cortes y la transcripción aproximada del montaje. Una frase parcialmente cortada conserva el texto completo y se marca con `partial`; no garantiza que todas sus palabras sigan en el vídeo. En «Momentos» encontrarás una lista para copiar en la descripción de YouTube, que comienza en `0:00 Inicio` y añade horas a partir de `1:00:00`. Para cada parte, la IA elige una frase de una muestra y el programa coloca la marca en el comienzo de esa frase en el montaje. El título se limita a texto literal de la frase para reducir nombres inventados, de modo que puede sonar poco natural. No detecta automáticamente todos los cambios de tema. Las marcas son aproximadas por los límites de transcripción, fotograma y audio. Para que YouTube reconozca capítulos hacen falta al menos tres marcas ordenadas y capítulos de 10 segundos como mínimo; en vídeos de menos de 30 segundos se mostrará un aviso.
+
+La generación añade tiempo, especialmente en «solo voz», que ahora transcribe después de exportar. Para recuperar su funcionamiento rápido sin propuestas, pon `METADATOS_YOUTUBE = False` en `config.py`. Si falla la generación, se conserva el vídeo exportado y se muestra un aviso: un `.md` anterior puede ser de otra ejecución. Guarda una copia de las propuestas si quieres conservarlas, pues una ejecución posterior las sobrescribe. `--sin-render` no genera propuestas para evitar asociarlas a un vídeo anterior.
+
+Para volver a crear las propuestas sin exportar de nuevo, abre `Regenerar propuestas YouTube.bat` o ejecuta `python run.py --solo-youtube`. Antes de transcribir o generar, el programa comprueba que el vídeo original, el montaje, los cortes y el modelo de Whisper coinciden con la exportación registrada. Una exportación anterior a esta función no tiene esa identificación: necesita una ejecución completa antes de poder usar el botón. Si cambiaste o sustituiste alguno de esos archivos, vuelve a ejecutar el editor. La comprobación de archivos usa ruta, tamaño y fecha, no una huella completa del vídeo. El botón funciona también con `METADATOS_YOUTUBE = False`, porque se ha solicitado expresamente la generación.
+
+Si Ollama responde con un lote de capítulos incompleto o inválido, el editor reintenta cada capítulo por separado; si la conexión falla o una respuesta individual sigue siendo inválida, avisa sin reemplazar el Markdown anterior. Los lotes se limitan de tamaño para evitar aumentar innecesariamente el contexto de la IA y el uso de memoria.
+
 ### Grabaciones largas: reanudar y revisar
 
 Cada grupo de bloques analizados se guarda en un archivo de progreso. Si se interrumpe el análisis, ejecuta de nuevo `python run.py`: continuará desde el último grupo guardado. La transcripción se reutiliza si coinciden la ruta, tamaño y fecha del vídeo, el modelo de Whisper y sus opciones; el análisis se reinicia si cambian los bloques, modelo de Ollama, instrucciones o ajustes de razonamiento. Cambiar los umbrales de selección o los márgenes reutiliza las decisiones compatibles y recalcula los cortes.
@@ -78,6 +86,7 @@ Los archivos intermedios permiten revisar las decisiones:
 | `analysis/decisions.json` | Puntuación, decisión y motivo de cada bloque. |
 | `analysis/segments.json` | Intervalos seleccionados para el montaje. |
 | `analysis/avisos_ia.log` | Historial de nuevos avisos técnicos de lotes, sin la transcripción. |
+| `output/final_video.youtube-source.json` | Identificación del vídeo y de los cortes para regenerar propuestas de forma segura. |
 
 ## Configuración
 
@@ -90,6 +99,7 @@ Edita `config.py` antes de ejecutar:
 - `WHISPER_MODEL`: modelo de transcripción.
 - `WHISPER_DEVICE`: `cuda` por defecto para usar una GPU NVIDIA con un entorno CUDA compatible con Faster Whisper; `cpu` cambia la transcripción a CPU.
 - `OLLAMA_MODEL` y `OLLAMA_URL`: modelo y dirección del servidor local. Por defecto se usa `qwen3:8b`.
+- `METADATOS_YOUTUBE`: `True` genera las propuestas después de exportar; `False` desactiva esta etapa en todos los modos.
 - `OLLAMA_THINK`: `False` desactiva el razonamiento adicional en modelos compatibles para agilizar el análisis; `True` lo activa y `None` usa el valor por defecto del modelo. El resultado editorial puede variar.
 - `CHUNK_SECONDS`: duración aproximada a partir de la cual se cierra un bloque; una frase larga puede hacer que se supere.
 - `MAX_TRANSCRIPT_GAP`: separación en segundos entre frases a partir de la cual se inicia otro bloque. Los intervalos largos sin voz entre bloques quedan fuera del montaje; aumentarlo puede conservar más contexto, pero también más esperas.
@@ -117,10 +127,10 @@ Por ejemplo, si tu comentario empieza en el segundo 100 y ese bloque se conserva
 - Los cortes pueden comenzar o terminar de forma brusca. Los modos `voz` e `importancia` usan detección de voz para eliminar pausas; el modo editorial `ia` selecciona bloques completos. No hay detección precisa de repeticiones.
 - El contenido sin voz que quede fuera de los márgenes, incluido el principio y el final anteriores o posteriores a la transcripción, puede quedar fuera. Un vídeo sin voz transcrita no se puede procesar con este flujo.
 - El contexto entre bloques es limitado; el modelo puede interpretar mal una explicación, una broma o un momento relevante.
-- Todavía no hay previsualización, revisión interactiva, reanudación de la exportación, análisis visual ni generación de capítulos. La transcripción completada y el análisis compatible sí se pueden reutilizar.
+- Todavía no hay previsualización, revisión interactiva, reanudación de la exportación ni análisis visual. Los capítulos son propuestas que requieren revisión. La transcripción completada y el análisis compatible sí se pueden reutilizar.
 - Los fragmentos temporales de FFmpeg se eliminan al terminar la exportación o si falla.
 
-Las siguientes mejoras útiles serían cortes por frase, revisión manual antes del renderizado, reanudación de la exportación y una selección orientada a una duración aproximada. Los planes para títulos, capítulos y otros metadatos están en [ROADMAP_V3.md](ROADMAP_V3.md).
+Las siguientes mejoras útiles serían cortes por frase, revisión manual antes del renderizado, reanudación de la exportación y una selección orientada a una duración aproximada. El estado de los metadatos está en [ROADMAP_V3.md](ROADMAP_V3.md).
 
 ## Pruebas
 

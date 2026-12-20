@@ -2,7 +2,8 @@ import argparse
 import json
 import time
 
-from config import SEGMENTS_FILE, MODO_EDICION, SOLO_VOZ_MARGEN_ANTES, SOLO_VOZ_MARGEN_DESPUES
+from config import (SEGMENTS_FILE, MODO_EDICION, SOLO_VOZ_MARGEN_ANTES,
+                    SOLO_VOZ_MARGEN_DESPUES, METADATOS_YOUTUBE)
 from modules.analyzer import run_analysis
 from modules.chunker import create_chunks
 from modules.ffmpeg_tools import render_final_video
@@ -25,9 +26,13 @@ def main():
                         help='Vuelve a transcribir y analizar sin reutilizar el progreso anterior.')
     parser.add_argument('--sin-render', action='store_true',
                         help='Analiza y guarda los cortes sin exportar el vídeo.')
+    parser.add_argument('--solo-youtube', action='store_true',
+                        help='Regenera las propuestas para el vídeo ya exportado y verificado.')
     parser.add_argument('--modo', choices=['ia', 'voz', 'importancia'], default=MODO_EDICION,
                         help='ia: selección editorial; voz: pausa; importancia: voz y puntuación.')
     args = parser.parse_args()
+    if args.solo_youtube and (args.sin_render or args.reiniciar):
+        parser.error('--solo-youtube no se puede combinar con --sin-render ni --reiniciar.')
     started = time.monotonic()
     timings = []
 
@@ -49,6 +54,19 @@ def main():
         print(f'[TIEMPO] {name}: {seconds_to_human(elapsed)}')
         return result
 
+    if args.solo_youtube:
+        from modules.youtube_metadata import validate_youtube_source, generate_youtube_metadata
+        try:
+            stage('COMPROBACION DEL MONTAJE', validate_youtube_source)
+            stage('TRANSCRIPCION PARA YOUTUBE', transcribe_video)
+            stage('PROPUESTAS PARA YOUTUBE', generate_youtube_metadata)
+        except Exception as error:
+            print(f'\n[ERROR] No se pudieron regenerar las propuestas: {error}')
+            print('[AVISO] Los archivos de propuestas anteriores pueden corresponder a otra ejecución.')
+            raise SystemExit(1) from error
+        print(f'\nTiempo total: {seconds_to_human(time.monotonic() - started)}')
+        return
+
     if args.modo in ('voz', 'importancia'):
         from modules.voice_cuts import detect_voice
         if args.modo == 'voz':
@@ -69,6 +87,25 @@ def main():
         print('\n[INFO] Análisis preparado; no se ha exportado el vídeo.')
     else:
         stage('RENDERIZADO', render_final_video)
+        try:
+            from modules.youtube_metadata import save_youtube_source
+            save_youtube_source()
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            print(f'[AVISO] No se pudo guardar la identificación del montaje: {error}. '
+                  'No se podrán regenerar las propuestas sin volver a exportar.')
+        if METADATOS_YOUTUBE:
+            try:
+                # El modo solo voz no transcribe durante la selección de cortes.
+                if args.modo == 'voz':
+                    stage('TRANSCRIPCION PARA YOUTUBE',
+                          lambda: transcribe_video(restart=args.reiniciar))
+                from modules.youtube_metadata import generate_youtube_metadata
+                stage('PROPUESTAS PARA YOUTUBE', generate_youtube_metadata)
+            except Exception as error:
+                # El vídeo ya está exportado: un fallo de metadatos no lo invalida.
+                print(f'\n[AVISO] No se pudieron generar las propuestas de YouTube: {error}')
+                print('[AVISO] El vídeo exportado está disponible. Los archivos de propuestas '
+                      'anteriores pueden corresponder a otra ejecución; no los uses sin comprobarlos.')
     print('\n[RESUMEN]')
     for name, elapsed in timings:
         print(f'{name}: {seconds_to_human(elapsed)}')
